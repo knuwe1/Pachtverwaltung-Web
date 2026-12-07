@@ -893,9 +893,9 @@ pyphen==0.19.0 \
     --hash=sha256:2e0551b3ac0073fdde50524d9a60f7a7489553790ab5e92d848b924ba800babb \
     --hash=sha256:6b20a4f6eb676f9ead6b76cca883a158f67dd99b167b0d05afffcc8085b03d55
     # via weasyprint
-pyshp==2.3.1 \
-    --hash=sha256:4caec82fd8dd096feba8217858068bacb2a3b5950f43c048c6dc32a3489d5af1 \
-    --hash=sha256:67024c0ccdc352ba5db777c4e968483782dfa78f8e200672a90d2d30fd8b7b49
+pyshp==3.1.11 \
+    --hash=sha256:0271689ce4921d076ba01973b9a2838bcdbeafb8cb329049cc394d7207bae636 \
+    --hash=sha256:0af49e3eb51479567b9ca47bcf65a914cda6bf2883807f9e38c4e73af974c164
     # via pachtserver (pyproject.toml)
 pytest==9.2.0 \
     --hash=sha256:07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588 \
