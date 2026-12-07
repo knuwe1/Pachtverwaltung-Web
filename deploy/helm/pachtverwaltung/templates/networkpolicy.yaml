@@ -1,0 +1,97 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $n := .Values.networkPolicy -}}
+{{- if not .Values.datenbank.ziele }}{{ fail "networkPolicy: datenbank.ziele angeben (NetworkPolicyPeer der Datenbank-Server)" }}{{ end -}}
+{{- if not .Values.keycloak.ziele }}{{ fail "networkPolicy: keycloak.ziele angeben (NetworkPolicyPeer des Keycloak)" }}{{ end -}}
+{{- $name := include "pacht.name" . -}}
+{{- $dns := dict "to" $n.dns "ports" (list (dict "port" 53 "protocol" "UDP") (dict "port" 53 "protocol" "TCP")) -}}
+{{- $db := dict "to" .Values.datenbank.ziele "ports" (list) -}}
+{{- range .Values.datenbank.ports }}{{ $_ := set $db "ports" (append $db.ports (dict "port" . "protocol" "TCP")) }}{{ end -}}
+{{- $kc := dict "to" .Values.keycloak.ziele "ports" (list) -}}
+{{- range .Values.keycloak.ports }}{{ $_ := set $kc "ports" (append $kc.ports (dict "port" . "protocol" "TCP")) }}{{ end -}}
+# Oberfläche: nur vom Ingress-Controller erreichbar; darf nur zur API (und ggf. zu Keycloak) und ins DNS
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-web
+  labels: {{- include "pacht.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "pacht.auswahl" (list . "web") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: {{- toYaml $n.ingressController | nindent 8 }}
+      ports: [{ port: 8080, protocol: TCP }]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {{- include "pacht.auswahl" (list . "api") | nindent 14 }}
+      ports: [{ port: 8000, protocol: TCP }]
+    - {{- toYaml $dns | nindent 6 }}
+    {{- if .Values.keycloak.ueberWeb }}
+    - {{- toYaml $kc | nindent 6 }}
+    {{- end }}
+---
+# API: nur von der Oberfläche (und Prometheus für /metrics); darf zur Datenbank, zu Keycloak (Schlüssel) und nach außen
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-api
+  labels: {{- include "pacht.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "pacht.auswahl" (list . "api") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "pacht.auswahl" (list . "web") | nindent 14 }}
+        {{- with $n.prometheus }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      ports: [{ port: 8000, protocol: TCP }]
+  egress:
+    - {{- toYaml $dns | nindent 6 }}
+    - {{- toYaml $db | nindent 6 }}
+    - {{- toYaml $kc | nindent 6 }}
+    {{- with $n.ausgehend }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+---
+# Worker: nimmt nichts an; darf zur Datenbank und nach außen (Kartendienste, SMTP)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-worker
+  labels: {{- include "pacht.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "pacht.auswahl" (list . "worker") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - {{- toYaml $dns | nindent 6 }}
+    - {{- toYaml $db | nindent 6 }}
+    {{- with $n.ausgehend }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+---
+# Einrichtung: nimmt nichts an; darf nur zur Datenbank. Als Hook vor dem Job angelegt (der läuft vor allen anderen
+# Ressourcen) und nach erfolgreicher Einrichtung wieder entfernt.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-einrichtung
+  labels: {{- include "pacht.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-5"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  podSelector:
+    matchLabels: {{- include "pacht.auswahl" (list . "einrichtung") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - {{- toYaml $dns | nindent 6 }}
+    - {{- toYaml $db | nindent 6 }}
+{{- end }}

@@ -1,0 +1,75 @@
+name: "Verbesserung vorschlagen"
+description: "Eine bestehende Funktion oder einen Arbeitsablauf verbessern."
+title: "[Verbesserung] "
+labels: ["type: improvement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dieses Formular ist für Verbesserungen bestehender Funktionen gedacht.
+        Für völlig neue Funktionen bitte „Neue Anforderung“ verwenden.
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Betroffener Funktionsbereich
+      options:
+        - Flurstücksverwaltung / ALKIS
+        - Pachtvertragsverwaltung
+        - Vertragspartner
+        - Flächenzuordnung
+        - Dokumentenverwaltung
+        - GIS / Kartenansicht
+        - Benutzer und Berechtigungen
+        - Übergreifend / Sonstiges
+    validations:
+      required: true
+  - type: textarea
+    id: aktuell
+    attributes:
+      label: Aktuelle Situation
+      description: Wie funktioniert der Ablauf bisher? Was ist umständlich oder unzureichend?
+    validations:
+      required: true
+  - type: textarea
+    id: vorschlag
+    attributes:
+      label: Gewünschte Verbesserung
+      description: Was soll sich konkret ändern?
+    validations:
+      required: true
+  - type: textarea
+    id: nutzen
+    attributes:
+      label: Erwarteter fachlicher Nutzen
+      description: Welchen Vorteil bringt die Verbesserung für die Anwender?
+      placeholder: "Zum Beispiel: weniger manuelle Eingaben und geringere Fehleranfälligkeit."
+    validations:
+      required: true
+  - type: textarea
+    id: akzeptanz
+    attributes:
+      label: Mögliche Akzeptanzkriterien
+      description: Wann wäre die Verbesserung aus deiner Sicht erfolgreich umgesetzt?
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: false
+  - type: dropdown
+    id: prioritaet
+    attributes:
+      label: Fachliche Priorität
+      options:
+        - Hoch
+        - Mittel
+        - Niedrig
+        - Noch offen
+    validations:
+      required: true
+  - type: textarea
+    id: hinweise
+    attributes:
+      label: Ergänzende Informationen und Beispiele
+      description: Links, Skizzen, Screenshots oder zusätzliche Erläuterungen; bitte keine Echtdaten hochladen.
+    validations:
+      required: false

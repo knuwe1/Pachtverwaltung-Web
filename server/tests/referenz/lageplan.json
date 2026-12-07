@@ -1,0 +1,22 @@
+{
+  "lageplan_PV-2024-001_PACHTFLAECHEN_1.png": {
+    "format": "quer",
+    "massstab": 2000,
+    "blaetter": 1
+  },
+  "lageplan_PV-2025-002_PACHTFLAECHEN_1.png": {
+    "format": "quer",
+    "massstab": 1000,
+    "blaetter": 1
+  },
+  "lageplan_PV-2023-003_PACHTFLAECHEN_1.png": {
+    "format": "quer",
+    "massstab": 1500,
+    "blaetter": 1
+  },
+  "lageplan_PV-2024-001_FLURSTUECKE_1.png": {
+    "format": "quer",
+    "massstab": 2000,
+    "blaetter": 1
+  }
+}

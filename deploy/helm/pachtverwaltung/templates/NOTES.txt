@@ -1,0 +1,9 @@
+Pachtverwaltung {{ .Chart.AppVersion }} – https://{{ .Values.domain }}
+
+Einrichtung (Steuerdatenbank, Kommunen, Migrationen):
+  kubectl -n {{ .Release.Namespace }} logs job/{{ include "pacht.name" . }}-einrichtung
+
+Namespace für PodSecurity „restricted“ kennzeichnen (einmalig):
+  kubectl label namespace {{ .Release.Namespace }} pod-security.kubernetes.io/enforce=restricted
+
+Anleitung: docs/admin-guide/kubernetes.md

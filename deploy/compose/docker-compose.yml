@@ -1,0 +1,181 @@
+# Web-Anwendung der Pachtverwaltung – Entwicklung und Erprobung (Phase 0.1, #268).
+# Eigene Demo-Datenbank (Musterstadt, aus dem Basisschema kern/pachtkern/schema/init), getrennt von der Arbeitsdatenbank.
+#   make web-up    → http://localhost:8090 (legt beim ersten Mal die Zugangsdaten in deploy/compose/.env an, #7)
+# Nur für Entwicklung und Erprobung: Datenbank und Oberfläche sind nur vom eigenen Rechner aus erreichbar (127.0.0.1).
+# Für den Betrieb im Rathaus: deploy/betrieb (TLS, Keycloak im Produktionsmodus, Secrets, Sicherung).
+# PACHT_DEMO_ADRESSE=0.0.0.0 öffnet beide für das Netz – nie zusammen mit echten Daten (make web-pilot verweigert das).
+# Die Dienste starten nach einem Neustart des Rechners von selbst wieder (restart: unless-stopped, Docker beim
+# Systemstart aktiv); nur die einmalige Einrichtung nicht. `make web-down` hält alles dauerhaft an.
+name: pacht-web
+
+# Härtung der eigenen Dienste (#14): eigener Benutzer im Image, Dateisystem nur lesbar, keine Linux-Capabilities,
+# keine Rechteausweitung. Schreibbar bleiben nur /tmp (eigenes Volume je Container) und der Kachel-Zwischenspeicher.
+x-haertung: &haertung
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    restart: unless-stopped  # nach einem Neustart des Rechners wieder da; make web-down hält dauerhaft an
+    # Digest festgelegt; Minor-Wechsel von PostGIS braucht ALTER EXTENSION postgis UPDATE in bestehenden Volumes
+    image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
+    environment:
+      POSTGRES_DB: kommunal_pacht
+      POSTGRES_USER: pacht_admin
+      POSTGRES_PASSWORD: ${PACHT_DEMO_DB_PASSWORT:?fehlt – make web-up}
+    ports:
+      - "${PACHT_DEMO_ADRESSE:-127.0.0.1}:55436:5432"
+    volumes:
+      - web_db:/var/lib/postgresql/data
+      # Basisschema und Demobestand liegen im Kern getrennt (Core #15); das Init-Skript des Kerns spielt beide ein
+      - ../../kern/pachtkern/schema/init:/pacht/init:ro
+      - ../../kern/pachtkern/schema/demo:/pacht/demo:ro
+      - ../../kern/pachtkern/schema/demo/initdb.sh:/docker-entrypoint-initdb.d/pacht.sh:ro
+    healthcheck:
+      # über TCP: während der Erstinitialisierung lauscht Postgres nur am Socket und startet danach neu
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pacht_admin -d kommunal_pacht"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # einmalig je Start: Steuerdatenbank, technischer Benutzer der API, Mandant Musterstadt (#269), Migrationen (#271)
+  einrichtung:
+    <<: *haertung
+    build:
+      context: ../..
+      dockerfile: server/Dockerfile
+      target: entwicklung  # mit Tests: Wegwerf-Mandanten der Oberflächentests (make web-e2e)
+    volumes:
+      - /tmp
+    # Steuerdatenbank, Benutzer, Mandant – danach Migrationen aller Mandanten (#271)
+    command: ["sh", "-c", "python -m pachtserver.verwaltung einrichten-demo && python -m pachtserver.migration hochziehen"]
+    environment: &verwaltung
+      PACHT_ADMIN_USER: pacht_admin
+      PACHT_ADMIN_PASSWORT: ${PACHT_DEMO_DB_PASSWORT:?fehlt – make web-up}
+      PACHT_STEUER_HOST: db
+      PACHT_STEUER_DB: pacht_steuerung
+      PACHT_APP_DB_USER: pacht_app
+      PACHT_APP_DB_PASSWORT: ${PACHT_DEMO_APP_PASSWORT:?fehlt – make web-up}
+      # eigener Datenbank-Benutzer je Kommune (#43): Passwörter aus diesem Schlüssel abgeleitet
+      PACHT_MANDANTEN_SCHLUESSEL: ${PACHT_DEMO_MANDANTEN_SCHLUESSEL:?fehlt – make web-up}
+      PACHT_AUSWERTUNG_DB_USER: pacht_auswertung_login
+      PACHT_AUSWERTUNG_DB_PASSWORT: ${PACHT_DEMO_AUSWERTUNG_PASSWORT:?fehlt – make web-up}
+      # Bestandsaufgaben des Workers (#367): Sicherung wiederherstellen – nur Einrichtung und Worker, nie die API
+      PACHT_BESTAND_DB_USER: pacht_bestand_login
+      PACHT_BESTAND_DB_PASSWORT: ${PACHT_DEMO_BESTAND_PASSWORT:?fehlt – make web-up}
+      # Demo: Pächter-Pakete (#371) per E-Mail nur an den Test-Mailserver unten (Mandant musterstadt)
+      PACHT_DEMO_SMTP_HOST: mailpit
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *haertung
+    restart: unless-stopped
+    build:
+      context: ../..
+      dockerfile: server/Dockerfile
+      target: entwicklung  # mit Tests: make web-test und make web-lasttest laufen in diesem Image
+    volumes:
+      - /tmp
+      - api_karten:/var/cache/pacht-karten
+    # Luftbild für Karte und Lageplan je Kommune (#340, optional) in der Steuerdatenbank eintragen, z. B.
+    #   UPDATE mandant SET einstellungen = einstellungen || '{"hintergrund": [{"id": "dop", "titel": "Luftbild",
+    #     "typ": "wms", "url": "https://dienst.example/wms", "layer": "dop20", "quelle": "© Land …"}]}'
+    #     WHERE kennung = 'musterstadt';
+    # Zwischenspeicher der Kartenausschnitte: PACHT_KARTEN_ZWISCHENSPEICHER (im Image /var/cache/pacht-karten, hier
+    # eigenes Volume), PACHT_KARTEN_ZEITLIMIT (Sekunden je Abruf, Standard 10)
+    # Eigene Kartendienste (#423) legt die Fachadministration selbst an – nur https an öffentliche Server. Interne
+    # Server der Kommune hier freigeben (Namen oder IP, „.endung“ = alle darunter), z. B.
+    #   PACHT_KARTEN_ERLAUBTE_SERVER=geo.kommune.local,.intern.kommune.de   (vor „make web-up“ setzen)
+    environment:
+      PACHT_KARTEN_ERLAUBTE_SERVER: ${PACHT_KARTEN_ERLAUBTE_SERVER:-}
+      PACHT_STEUER_DSN: "host=db dbname=pacht_steuerung user=pacht_app password=${PACHT_DEMO_APP_PASSWORT:?fehlt – make web-up}"
+      PACHT_APP_DB_USER: pacht_app
+      PACHT_APP_DB_PASSWORT: ${PACHT_DEMO_APP_PASSWORT:?fehlt – make web-up}
+      # eigener Datenbank-Benutzer je Kommune (#43): Passwörter aus diesem Schlüssel abgeleitet
+      PACHT_MANDANTEN_SCHLUESSEL: ${PACHT_DEMO_MANDANTEN_SCHLUESSEL:?fehlt – make web-up}
+      PACHT_UMGEBUNG: entwicklung
+      PACHT_OIDC_URL: http://localhost:8090/auth
+      PACHT_OIDC_INTERN_URL: http://keycloak:8080/auth
+      PACHT_AUSWERTUNG_DB_USER: pacht_auswertung_login
+      PACHT_AUSWERTUNG_DB_PASSWORT: ${PACHT_DEMO_AUSWERTUNG_PASSWORT:?fehlt – make web-up}
+    depends_on:
+      einrichtung:
+        condition: service_completed_successfully
+
+  # Anmeldung (OpenID Connect, #270): ein Bereich je Kommune; Demo-Bereich „musterstadt“ mit Beispielkonten.
+  # Entwicklungsmodus (eingebaute Datenbank) – Betrieb: deploy/betrieb (Kapitel 7 der Dokumentation, kern/docs/07-betrieb.md).
+  keycloak:
+    restart: unless-stopped
+    image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${PACHT_DEMO_KEYCLOAK_PASSWORT:?fehlt – make web-up}
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HOSTNAME: http://localhost:8090/auth
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./keycloak/musterstadt-realm.json:/opt/keycloak/data/import/musterstadt-realm.json:ro
+
+  # Hintergrundaufgaben (#272): dasselbe Image wie die API, beliebig vervielfachbar
+  worker:
+    <<: *haertung
+    restart: unless-stopped
+    build:
+      context: ../..
+      dockerfile: server/Dockerfile
+      target: betrieb
+    command: ["python", "-m", "pachtserver.worker"]
+    # Eingangsordner je Kommune (#309, optional): Verzeichnis einhängen und in der Steuerdatenbank eintragen, z. B.
+    #   UPDATE mandant SET einstellungen = einstellungen || '{"eingangsordner": "/daten/eingang/musterstadt",
+    #     "eingangsordner_takt_minuten": 60}' WHERE kennung = 'musterstadt';   -- Takt weglassen: nur auf Knopfdruck
+    volumes:
+      - /tmp
+      - worker_karten:/var/cache/pacht-karten
+    #   - /srv/pacht/eingang:/daten/eingang   (lesbar für UID 10001)
+    environment:
+      PACHT_STEUER_DSN: "host=db dbname=pacht_steuerung user=pacht_app password=${PACHT_DEMO_APP_PASSWORT:?fehlt – make web-up}"
+      PACHT_APP_DB_USER: pacht_app
+      PACHT_APP_DB_PASSWORT: ${PACHT_DEMO_APP_PASSWORT:?fehlt – make web-up}
+      # eigener Datenbank-Benutzer je Kommune (#43): Passwörter aus diesem Schlüssel abgeleitet
+      PACHT_MANDANTEN_SCHLUESSEL: ${PACHT_DEMO_MANDANTEN_SCHLUESSEL:?fehlt – make web-up}
+      PACHT_BESTAND_DB_USER: pacht_bestand_login
+      PACHT_BESTAND_DB_PASSWORT: ${PACHT_DEMO_BESTAND_PASSWORT:?fehlt – make web-up}
+      PACHT_UMGEBUNG: entwicklung
+      PACHT_KARTEN_ERLAUBTE_SERVER: ${PACHT_KARTEN_ERLAUBTE_SERVER:-}  # wie bei der API (Pakete, Lagepläne)
+    depends_on:
+      einrichtung:
+        condition: service_completed_successfully
+
+  # Test-Mailserver (#371): nimmt alle E-Mails an und stellt keine zu; Ansicht unter http://localhost:8025
+  # (nur am eigenen Rechner). Im Betrieb stattdessen den SMTP-Server der Kommune eintragen (mandant.einstellungen.smtp).
+  mailpit:
+    restart: unless-stopped
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  web:
+    <<: *haertung
+    restart: unless-stopped
+    build:
+      context: ../..
+      dockerfile: client/Dockerfile
+    tmpfs:
+      - /tmp  # nginx: PID-Datei und Zwischenpuffer
+    ports:
+      - "${PACHT_DEMO_ADRESSE:-127.0.0.1}:8090:8080"
+    depends_on:
+      - api
+      - keycloak
+
+volumes:
+  web_db:
+  api_karten:
+  worker_karten:

@@ -1,0 +1,360 @@
+<?xml version='1.0' encoding='utf-8'?>
+<AX_Bestandsdatenauszug xmlns="http://www.adv-online.de/namespaces/adv/gid/7.1" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <enthaelt>
+    <AX_Gemarkung gml:id="DE_GEM_05_001245">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2015-01-01T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <schluessel>
+        <AX_Gemarkung_Schluessel>
+          <land>05</land>
+          <gemarkungsnummer>1245</gemarkungsnummer>
+        </AX_Gemarkung_Schluessel>
+      </schluessel>
+      <bezeichnung>Musterstadt-Nord</bezeichnung>
+    </AX_Gemarkung>
+  </enthaelt>
+  <enthaelt>
+    <AX_Buchungsblatt gml:id="DE_BBL_051245001">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2015-01-01T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <buchungsblattkennzeichen>051245-000123</buchungsblattkennzeichen>
+      <blattart>1000</blattart>
+    </AX_Buchungsblatt>
+  </enthaelt>
+  <enthaelt>
+    <AX_Buchungsstelle gml:id="DE_BST_051245001">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2015-01-01T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <buchungsart>1100</buchungsart>
+      <laufendeNummer>0001</laufendeNummer>
+      <istBestandteilVon xlink:href="urn:adv:oid:DE_BBL_051245001" />
+    </AX_Buchungsstelle>
+  </enthaelt>
+  <enthaelt>
+    <AX_Person gml:id="DE_PER_KOMMUNE01">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2015-01-01T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <nachnameOderFirma>Stadt Musterstadt (Liegenschaftsamt)</nachnameOderFirma>
+    </AX_Person>
+  </enthaelt>
+  <enthaelt>
+    <AX_Namensnummer gml:id="DE_NNR_051245001">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2015-01-01T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <laufendeNummerNachDIN1421>0001</laufendeNummerNachDIN1421>
+      <istBestandteilVon xlink:href="urn:adv:oid:DE_BBL_051245001" />
+      <benennt xlink:href="urn:adv:oid:DE_PER_KOMMUNE01" />
+    </AX_Namensnummer>
+  </enthaelt>
+  <enthaelt>
+    <AX_Flurstueck gml:id="DEALKS0000000101">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2018-01-01T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <gemarkung>
+        <AX_Gemarkung_Schluessel>
+          <land>05</land>
+          <gemarkungsnummer>1245</gemarkungsnummer>
+        </AX_Gemarkung_Schluessel>
+      </gemarkung>
+      <flurnummer>3</flurnummer>
+      <flurstuecksnummer>
+        <AX_Flurstuecksnummer>
+          <zaehler>101</zaehler>
+        </AX_Flurstuecksnummer>
+      </flurstuecksnummer>
+      <flurstueckskennzeichen>05124500300101______</flurstueckskennzeichen>
+      <amtlicheFlaeche uom="m2">30000</amtlicheFlaeche>
+      <zeitpunktDerEntstehung>2018-01-01</zeitpunktDerEntstehung>
+      <istGebucht xlink:href="urn:adv:oid:DE_BST_051245001" />
+      <position>
+        <gml:Surface srsName="urn:adv:crs:ETRS89_UTM32" gml:id="DEALKS0000000101_G">
+          <gml:patches>
+            <gml:PolygonPatch>
+              <gml:exterior>
+                <gml:Ring>
+                  <gml:curveMember>
+                    <gml:Curve>
+                      <gml:segments>
+                        <gml:LineStringSegment interpolation="linear">
+                          <gml:posList>405000.000 5755000.000 405200.000 5755000.000 405200.000 5755150.000 405000.000 5755150.000 405000.000 5755000.000</gml:posList>
+                        </gml:LineStringSegment>
+                      </gml:segments>
+                    </gml:Curve>
+                  </gml:curveMember>
+                </gml:Ring>
+              </gml:exterior>
+            </gml:PolygonPatch>
+          </gml:patches>
+        </gml:Surface>
+      </position>
+    </AX_Flurstueck>
+  </enthaelt>
+  <enthaelt>
+    <AX_Flurstueck gml:id="DEALKS0000000102">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2018-01-01T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <gemarkung>
+        <AX_Gemarkung_Schluessel>
+          <land>05</land>
+          <gemarkungsnummer>1245</gemarkungsnummer>
+        </AX_Gemarkung_Schluessel>
+      </gemarkung>
+      <flurnummer>3</flurnummer>
+      <flurstuecksnummer>
+        <AX_Flurstuecksnummer>
+          <zaehler>102</zaehler>
+        </AX_Flurstuecksnummer>
+      </flurstuecksnummer>
+      <flurstueckskennzeichen>05124500300102______</flurstueckskennzeichen>
+      <amtlicheFlaeche uom="m2">40000</amtlicheFlaeche>
+      <zeitpunktDerEntstehung>2018-01-01</zeitpunktDerEntstehung>
+      <istGebucht xlink:href="urn:adv:oid:DE_BST_051245001" />
+      <position>
+        <gml:Surface srsName="urn:adv:crs:ETRS89_UTM32" gml:id="DEALKS0000000102_G">
+          <gml:patches>
+            <gml:PolygonPatch>
+              <gml:exterior>
+                <gml:Ring>
+                  <gml:curveMember>
+                    <gml:Curve>
+                      <gml:segments>
+                        <gml:LineStringSegment interpolation="linear">
+                          <gml:posList>405200.000 5755000.000 405400.000 5755000.000 405400.000 5755200.000 405200.000 5755200.000 405200.000 5755000.000</gml:posList>
+                        </gml:LineStringSegment>
+                      </gml:segments>
+                    </gml:Curve>
+                  </gml:curveMember>
+                </gml:Ring>
+              </gml:exterior>
+            </gml:PolygonPatch>
+          </gml:patches>
+        </gml:Surface>
+      </position>
+    </AX_Flurstueck>
+  </enthaelt>
+  <enthaelt>
+    <AX_Flurstueck gml:id="DEALKS0000000104">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2018-01-01T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <gemarkung>
+        <AX_Gemarkung_Schluessel>
+          <land>05</land>
+          <gemarkungsnummer>1245</gemarkungsnummer>
+        </AX_Gemarkung_Schluessel>
+      </gemarkung>
+      <flurnummer>3</flurnummer>
+      <flurstuecksnummer>
+        <AX_Flurstuecksnummer>
+          <zaehler>104</zaehler>
+        </AX_Flurstuecksnummer>
+      </flurstuecksnummer>
+      <flurstueckskennzeichen>05124500300104______</flurstueckskennzeichen>
+      <amtlicheFlaeche uom="m2">22500</amtlicheFlaeche>
+      <zeitpunktDerEntstehung>2018-01-01</zeitpunktDerEntstehung>
+      <istGebucht xlink:href="urn:adv:oid:DE_BST_051245001" />
+      <position>
+        <gml:Surface srsName="urn:adv:crs:ETRS89_UTM32" gml:id="DEALKS0000000104_G">
+          <gml:patches>
+            <gml:PolygonPatch>
+              <gml:exterior>
+                <gml:Ring>
+                  <gml:curveMember>
+                    <gml:Curve>
+                      <gml:segments>
+                        <gml:LineStringSegment interpolation="linear">
+                          <gml:posList>405000.000 5755150.000 405150.000 5755150.000 405150.000 5755300.000 405000.000 5755300.000 405000.000 5755150.000</gml:posList>
+                        </gml:LineStringSegment>
+                      </gml:segments>
+                    </gml:Curve>
+                  </gml:curveMember>
+                </gml:Ring>
+              </gml:exterior>
+            </gml:PolygonPatch>
+          </gml:patches>
+        </gml:Surface>
+      </position>
+    </AX_Flurstueck>
+  </enthaelt>
+  <enthaelt>
+    <AX_Flurstueck gml:id="DEALKS0000001032">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2026-09-15T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <gemarkung>
+        <AX_Gemarkung_Schluessel>
+          <land>05</land>
+          <gemarkungsnummer>1245</gemarkungsnummer>
+        </AX_Gemarkung_Schluessel>
+      </gemarkung>
+      <flurnummer>3</flurnummer>
+      <flurstuecksnummer>
+        <AX_Flurstuecksnummer>
+          <zaehler>103</zaehler>
+          <nenner>2</nenner>
+        </AX_Flurstuecksnummer>
+      </flurstuecksnummer>
+      <flurstueckskennzeichen>051245003001030002__</flurstueckskennzeichen>
+      <amtlicheFlaeche uom="m2">18000</amtlicheFlaeche>
+      <zeitpunktDerEntstehung>2026-09-15</zeitpunktDerEntstehung>
+      <istGebucht xlink:href="urn:adv:oid:DE_BST_051245001" />
+      <position>
+        <gml:Surface srsName="urn:adv:crs:ETRS89_UTM32" gml:id="DEALKS0000001032_G">
+          <gml:patches>
+            <gml:PolygonPatch>
+              <gml:exterior>
+                <gml:Ring>
+                  <gml:curveMember>
+                    <gml:Curve>
+                      <gml:segments>
+                        <gml:LineStringSegment interpolation="linear">
+                          <gml:posList>405400.000 5755000.000 405520.000 5755000.000 405520.000 5755150.000 405400.000 5755150.000 405400.000 5755000.000</gml:posList>
+                        </gml:LineStringSegment>
+                      </gml:segments>
+                    </gml:Curve>
+                  </gml:curveMember>
+                </gml:Ring>
+              </gml:exterior>
+            </gml:PolygonPatch>
+          </gml:patches>
+        </gml:Surface>
+      </position>
+    </AX_Flurstueck>
+  </enthaelt>
+  <enthaelt>
+    <AX_Flurstueck gml:id="DEALKS0000001033">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2026-09-15T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <gemarkung>
+        <AX_Gemarkung_Schluessel>
+          <land>05</land>
+          <gemarkungsnummer>1245</gemarkungsnummer>
+        </AX_Gemarkung_Schluessel>
+      </gemarkung>
+      <flurnummer>3</flurnummer>
+      <flurstuecksnummer>
+        <AX_Flurstuecksnummer>
+          <zaehler>103</zaehler>
+          <nenner>3</nenner>
+        </AX_Flurstuecksnummer>
+      </flurstuecksnummer>
+      <flurstueckskennzeichen>051245003001030003__</flurstueckskennzeichen>
+      <amtlicheFlaeche uom="m2">12000</amtlicheFlaeche>
+      <zeitpunktDerEntstehung>2026-09-15</zeitpunktDerEntstehung>
+      <istGebucht xlink:href="urn:adv:oid:DE_BST_051245001" />
+      <position>
+        <gml:Surface srsName="urn:adv:crs:ETRS89_UTM32" gml:id="DEALKS0000001033_G">
+          <gml:patches>
+            <gml:PolygonPatch>
+              <gml:exterior>
+                <gml:Ring>
+                  <gml:curveMember>
+                    <gml:Curve>
+                      <gml:segments>
+                        <gml:LineStringSegment interpolation="linear">
+                          <gml:posList>405520.000 5755000.000 405600.000 5755000.000 405600.000 5755150.000 405520.000 5755150.000 405520.000 5755000.000</gml:posList>
+                        </gml:LineStringSegment>
+                      </gml:segments>
+                    </gml:Curve>
+                  </gml:curveMember>
+                </gml:Ring>
+              </gml:exterior>
+            </gml:PolygonPatch>
+          </gml:patches>
+        </gml:Surface>
+      </position>
+    </AX_Flurstueck>
+  </enthaelt>
+  <enthaelt>
+    <AX_Landwirtschaft gml:id="DEALKS_LW_000001">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2015-01-01T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <vegetationsmerkmal>1010</vegetationsmerkmal>
+      <name>Ackerland Mühlenfeld</name>
+      <position>
+        <gml:Surface srsName="urn:adv:crs:ETRS89_UTM32" gml:id="DEALKS_LW_000001_G">
+          <gml:patches>
+            <gml:PolygonPatch>
+              <gml:exterior>
+                <gml:Ring>
+                  <gml:curveMember>
+                    <gml:Curve>
+                      <gml:segments>
+                        <gml:LineStringSegment interpolation="linear">
+                          <gml:posList>405000.000 5755000.000 405600.000 5755000.000 405600.000 5755100.000 405000.000 5755100.000 405000.000 5755000.000</gml:posList>
+                        </gml:LineStringSegment>
+                      </gml:segments>
+                    </gml:Curve>
+                  </gml:curveMember>
+                </gml:Ring>
+              </gml:exterior>
+            </gml:PolygonPatch>
+          </gml:patches>
+        </gml:Surface>
+      </position>
+    </AX_Landwirtschaft>
+  </enthaelt>
+  <enthaelt>
+    <AX_Landwirtschaft gml:id="DEALKS_LW_000002">
+      <lebenszeitintervall>
+        <AA_Lebenszeitintervall>
+          <beginnt>2015-01-01T00:00:00Z</beginnt>
+        </AA_Lebenszeitintervall>
+      </lebenszeitintervall>
+      <vegetationsmerkmal>1020</vegetationsmerkmal>
+      <name>Grünland Mühlenbach</name>
+      <position>
+        <gml:Surface srsName="urn:adv:crs:ETRS89_UTM32" gml:id="DEALKS_LW_000002_G">
+          <gml:patches>
+            <gml:PolygonPatch>
+              <gml:exterior>
+                <gml:Ring>
+                  <gml:curveMember>
+                    <gml:Curve>
+                      <gml:segments>
+                        <gml:LineStringSegment interpolation="linear">
+                          <gml:posList>405000.000 5755100.000 405600.000 5755100.000 405600.000 5755300.000 405000.000 5755300.000 405000.000 5755100.000</gml:posList>
+                        </gml:LineStringSegment>
+                      </gml:segments>
+                    </gml:Curve>
+                  </gml:curveMember>
+                </gml:Ring>
+              </gml:exterior>
+            </gml:PolygonPatch>
+          </gml:patches>
+        </gml:Surface>
+      </position>
+    </AX_Landwirtschaft>
+  </enthaelt>
+</AX_Bestandsdatenauszug>

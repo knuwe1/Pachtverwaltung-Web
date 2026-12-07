@@ -1,0 +1,79 @@
+name: "Neue Anforderung"
+description: "Eine neue fachliche Anforderung für die Pachtvertragsverwaltung erfassen."
+title: "[Anforderung] "
+labels: ["type: requirement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte beschreibe, **was** die Anwendung ermöglichen soll und **warum**.
+        Technische Lösungsdetails sind nicht erforderlich. Anforderungen werden gemeinsam abgestimmt.
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Funktionsbereich
+      description: Welcher Bereich ist hauptsächlich betroffen?
+      options:
+        - Flurstücksverwaltung / ALKIS
+        - Pachtvertragsverwaltung
+        - Vertragspartner
+        - Flächenzuordnung
+        - Dokumentenverwaltung
+        - GIS / Kartenansicht
+        - Benutzer und Berechtigungen
+        - Übergreifend / Sonstiges
+    validations:
+      required: true
+  - type: textarea
+    id: ziel
+    attributes:
+      label: Fachlicher Hintergrund und Ziel
+      description: Welches Problem oder welcher Bedarf soll gelöst werden?
+      placeholder: "Als Sachbearbeiter möchte ich ..., damit ..."
+    validations:
+      required: true
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Gewünschte Funktion
+      description: Beschreibe das gewünschte Verhalten der Anwendung aus Anwendersicht.
+      placeholder: "Die Anwendung soll ..."
+    validations:
+      required: true
+  - type: textarea
+    id: akzeptanz
+    attributes:
+      label: Akzeptanzkriterien
+      description: Woran erkennt der Product Owner, dass die Anforderung erfüllt ist? Formuliere überprüfbare Ergebnisse.
+      placeholder: |
+        - [ ] Ein Flurstück kann anhand seiner ALKIS-Kennung gesucht werden.
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: prioritaet
+    attributes:
+      label: Fachliche Priorität
+      description: Erste Einschätzung; die endgültige Priorität wird gemeinsam abgestimmt.
+      options:
+        - Hoch
+        - Mittel
+        - Niedrig
+        - Noch offen
+    validations:
+      required: true
+  - type: textarea
+    id: fragen
+    attributes:
+      label: Offene Fragen oder Randbedingungen
+      description: Welche Details müssen noch geklärt werden?
+      placeholder: "Zum Beispiel: Darf ein Flurstück mehreren aktiven Verträgen zugeordnet sein?"
+    validations:
+      required: false
+  - type: textarea
+    id: anhaenge
+    attributes:
+      label: Ergänzende Informationen und Anhänge
+      description: Bei Bedarf Screenshots, Skizzen oder Links ergänzen. Keine personenbezogenen Echtdaten oder vertraulichen Verträge hochladen.
+    validations:
+      required: false

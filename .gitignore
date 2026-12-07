@@ -1,0 +1,64 @@
+# Lokale Umgebungsvariablen & Arbeitsplatz-Konfiguration
+.env
+.env.local
+.env.*.local
+
+# Amtliche ALKIS / NAS / Kataster-Rohdaten (niemals ins Git-Repo committen!)
+*.xml
+*.nas
+# Ausnahme: erfundene NAS-Testdateien aus dem Demobestand Musterstadt (scripts/demo_nas.py, #369)
+!server/tests/daten/alkis_musterstadt*.xml
+*.gfs
+*.gml
+*.zip
+*.gz
+*.7z
+*.shp
+*.shx
+*.dbf
+*.prj
+*.gpkg
+data/
+alkis_data/
+
+# Python Bytecode & virtuelle Umgebungen
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# IDE & Betriebssystem-Dateien
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Lokale QGIS-Projektdateien & reale kommunale Bestandslisten (Datenschutz). Ortsnamen echter Kommunen gehören
+# nicht hierher (#89): eigene Muster in .git/info/exclude; Echtdaten am besten außerhalb des Repository-Ordners
+*.qgs
+*.qgz
+*.qgs~
+echtdaten/
+
+# Mitgelieferte OCR-Komponenten (werden mit scripts/vendor_ocr.py erzeugt, Issue #22) & Pakete
+qgis_plugin/kommunal_pacht/vendor/python/
+qgis_plugin/kommunal_pacht/vendor/tesseract/
+dist/
+
+# Icon-Entwürfe (werden mit docs/iconsets/generate_iconsets.py erzeugt)
+docs/iconsets/*/
+docs/iconsets/vorschau.html
+
+# graphify-Wissensgraph (lokal erzeugt)
+graphify-out/
+
+# Web-Anwendung
+client/node_modules/
+client/dist/
+client/e2e-spuren/

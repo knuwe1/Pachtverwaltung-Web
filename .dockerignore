@@ -1,0 +1,11 @@
+# Build-Kontext der Web-Anwendung (server/Dockerfile): nur Quelltext, keine Daten
+**
+!server/
+!client/
+!kern/
+!LICENSE
+!NOTICE
+kern/tests/
+**/__pycache__/
+**/node_modules/
+**/dist/

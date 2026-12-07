@@ -1,0 +1,17 @@
+{{- if .Values.podDisruptionBudget.enabled }}
+{{- $name := include "pacht.name" . -}}
+{{- range $teil, $anzahl := dict "api" .Values.api.replicas "web" .Values.web.replicas }}
+{{- if gt (int $anzahl) 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}-{{ $teil }}
+  labels: {{- include "pacht.labels" $ | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {{- include "pacht.auswahl" (list $ $teil) | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="236" height="22" role="img" aria-label="PostgreSQL / PostGIS: 16 / 3.4"><title>PostgreSQL / PostGIS: 16 / 3.4</title><style>@media (prefers-color-scheme:dark){.m-ink{stroke:#e2e8f0}.m-core{stroke:#93b4e6}.m-web{stroke:#5eead4}.m-qgis{stroke:#86d39a}.str-gold{stroke:#f5c451}.str-core{stroke:#93b4e6}.str-web{stroke:#5eead4}.str-qgis{stroke:#86d39a}.str-line{stroke:#30363d}.fill-core{fill:#93b4e6}.fill-web{fill:#5eead4}.fill-qgis{fill:#86d39a}.fill-ground{fill:#0d1117}.fill-surface{fill:#161b22}.fill-tint{fill:#1c2430}.fill-ink{fill:#e2e8f0}.fill-ink2{fill:#94a3b8}.fill-gold{fill:#f5c451}}</style>
+<rect fill="#eef2f7" class="fill-tint" width="236" height="22" rx="4"/>
+<rect fill="#2f4b7c" class="fill-core" x="160" width="76" height="22" rx="4"/><rect fill="#2f4b7c" class="fill-core" x="160" width="6" height="22"/>
+<text x="10" y="15" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#475569" class="fill-ink2">PostgreSQL / PostGIS</text>
+<text x="170" y="15" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#f8fafc" class="fill-ground">16 / 3.4</text>
+</svg>

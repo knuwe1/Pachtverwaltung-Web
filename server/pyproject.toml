@@ -1,0 +1,50 @@
+[project]
+name = "pachtserver"
+dynamic = ["version"]
+description = "API der Kommunalen Pachtverwaltung als Web-Anwendung (QGIS-frei)"
+requires-python = ">=3.12"
+dependencies = [
+    # Fachdienste und Basisschema: pachtkern (Kern-Paket, im Image aus ./kern über PYTHONPATH)
+    # Feste Fassungen; die vollständige Auflösung mit Prüfsummen steht in requirements.txt / requirements-test.txt
+    # (erzeugen mit `make web-lock`, Kapitel 8.11 der Dokumentation in kern/docs).
+    "fastapi==0.165.0",
+    "uvicorn==0.55.0",
+    "psycopg2-binary==2.9.13",
+    # von den Fachdiensten genutzt (Texterkennung); im Plugin bringt QGIS es mit
+    "numpy==2.1.2",
+    # Textebene von PDFs für die Volltextsuche (#308) und Seitenbilder für die Texterkennung (#309)
+    "pypdfium2==5.15.2",
+    # PDF-Satz der Vertragstexte (#310), Lageplan, Vorgangsauszug, Statistikbericht (nur über pdf_satz.html_zu_pdf)
+    "weasyprint==70.0",
+    # Lageplan ohne QGIS (#339): Geometrie für Beschnitt, Beschriftungspunkte und Umrechnung in Papier-mm
+    "shapely==2.0.6",
+    # Bilder: Kartenkacheln, Lageplan-PNG, Textmaße (direkt importiert)
+    "pillow==13.0.0",
+    # Anmeldung: Prüfung der Zugriffstoken (OpenID Connect, #270)
+    "pyjwt[crypto]==2.15.1",
+    # Pächter-Paket (AES/HMAC im Kern), Prüfschlüssel des Lasttests
+    "cryptography==51.0.0",
+    # Räumliche Abfrage (#373): Shape-Dateien lesen, Ergebnis als XLSX (im Plugin über GDAL)
+    "pyshp==2.3.1",
+    "openpyxl==3.1.5",
+    # Kennzahlen für Prometheus (#46), mit Mehrprozess-Modus für die Prozesse von uvicorn
+    "prometheus-client==0.26.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0", "httpx==0.29.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["pachtserver*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "pachtserver.__version__"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# im Image ist /app/server schreibgeschützt (eigener Benutzer, read_only)
+addopts = "-p no:cacheprovider"

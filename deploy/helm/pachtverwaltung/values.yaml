@@ -1,0 +1,140 @@
+# Helm-Chart der Pachtverwaltung (#48). Anleitung: Kapitel 7.3 der Dokumentation (kern/docs/07-betrieb.md)
+# Keycloak und PostgreSQL laufen außerhalb des Charts (eigene Betriebsverantwortung im Rechenzentrum).
+
+# Images aus der eigenen Registry (gebaut aus server/Dockerfile, Ziel „betrieb“, und client/Dockerfile).
+# Festlegen am besten per Digest (sha256:…), dann wird tag ignoriert.
+images:
+  api: { repository: registry.example.de/pachtverwaltung/api, tag: "", digest: "" }
+  web: { repository: registry.example.de/pachtverwaltung/web, tag: "", digest: "" }
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Öffentliche Adresse der Anwendung (ohne https://)
+domain: pacht.example.de
+
+datenbank:
+  # Server der Steuerdatenbank (Mandanten können eigene Server haben: mandanten[].dbHost)
+  host: postgres.datenbanken.svc.cluster.local
+  port: 5432
+  steuerDb: pacht_steuerung
+  adminBenutzer: pacht_admin        # nur für den Einrichtungs-Job
+  appBenutzer: pacht_app
+  auswertungBenutzer: pacht_auswertung_login
+  bestandBenutzer: pacht_bestand_login
+  # TLS: verify-full empfohlen (Secret-Schlüssel db_ca.pem mit der CA des Datenbank-Servers)
+  sslmode: verify-full
+  # Ziele für die NetworkPolicy (NetworkPolicyPeer), z. B. [{ipBlock: {cidr: 10.20.0.5/32}}] oder
+  # [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: datenbanken}}}] – Pflicht bei networkPolicy.enabled
+  ziele: []
+  ports: [5432]
+
+keycloak:
+  # Adresse, unter der Browser den Anmeldedienst erreichen (Aussteller der Tokens)
+  oeffentlichUrl: https://anmeldung.example.de/auth
+  # Adresse für die API im Cluster (Schlüssel holen); nginx reicht /auth/ dorthin weiter, wenn ueberWeb gesetzt ist
+  intern: http://keycloak.keycloak.svc.cluster.local:8080
+  pfad: /auth
+  # true: Browser erreichen Keycloak unter https://<domain>/auth (oeffentlichUrl entsprechend setzen)
+  ueberWeb: false
+  ziele: []      # NetworkPolicyPeer des Keycloak (Pflicht bei networkPolicy.enabled)
+  ports: [8080]
+
+# Secrets: von außen angelegt (kubectl, Sealed Secrets) oder über External Secrets (unten)
+secrets:
+  # Laufzeit (API, Worker): app_db_passwort, mandanten_schluessel, auswertung_db_passwort, bestand_db_passwort,
+  # kennzahlen_token, db_ca.pem (bei sslmode verify-ca/verify-full)
+  name: pachtverwaltung
+  # nur für den Einrichtungs-Job: admin_passwort (Eigentümer der Datenbanken) – nie in API oder Worker
+  adminName: pachtverwaltung-admin
+
+# External Secrets Operator (external-secrets.io/v1): erzeugt die beiden Secrets oben aus einem Tresor
+externalSecrets:
+  enabled: false
+  refreshInterval: 1h
+  secretStore: { name: tresor, kind: ClusterSecretStore }
+  # je Schlüssel des Secrets die Quelle im Tresor
+  laufzeit: []
+  #  - { secretKey: app_db_passwort, remoteRef: { key: pachtverwaltung/datenbank, property: app } }
+  admin: []
+  #  - { secretKey: admin_passwort, remoteRef: { key: pachtverwaltung/datenbank, property: admin } }
+
+# Weitere Einstellungen für API und Worker (Umgebungsvariablen), z. B.
+#   PACHT_KARTEN_ERLAUBTE_SERVER: geo.kommune.local
+#   PACHT_VIRENSCANNER: clamav.sicherheit.svc:3310
+umgebung: {}
+
+api:
+  replicas: 2
+  prozesse: 2            # uvicorn-Prozesse je Pod
+  resources:
+    requests: { cpu: 500m, memory: 512Mi }
+    limits: { cpu: "2", memory: 2Gi }
+  kartenZwischenspeicher: 2Gi   # emptyDir je Pod
+
+worker:
+  # je Gruppe ein Deployment. Gruppe ohne „mandanten“: alle Kommunen außer denen mit eigener Gruppe.
+  gruppen:
+    - name: alle
+      replicas: 1
+  #  - name: grossstadt
+  #    replicas: 2
+  #    mandanten: [grossstadt]
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "2", memory: 2Gi }
+
+web:
+  replicas: 2
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: "1", memory: 256Mi }
+  # DNS im Cluster für die Ziele von nginx (wird beim Start aufgelöst)
+  resolver: kube-dns.kube-system.svc.cluster.local
+  # Absender, deren X-Forwarded-For nginx übernimmt (Ingress-Controller) – für Anfragelimits je Browser-Adresse
+  vertrauteProxies: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 512m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+  tlsSecret: pachtverwaltung-tls   # z. B. von cert-manager
+
+# Einrichtung nach der Installation und vor jedem Update: Steuerdatenbank, technische Benutzer, Kommunen, Migrationen
+einrichtung:
+  enabled: true
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 1Gi }
+  backoffLimit: 1
+  activeDeadlineSeconds: 1800
+
+# Kommunen (werden bei jeder Einrichtung angelegt bzw. aktualisiert – idempotent)
+mandanten: []
+#  - kennung: kommune
+#    name: Gemeinde Kommune
+#    dbName: pacht_kommune
+#    dbHost: ""              # leer: datenbank.host
+#    neu: true               # leere Datenbank mit Basisschema anlegen (sonst: aus dem Plugin übernommen)
+#    anmeldebereich: kommune # leer: kennung
+#    connectEinschraenken: true
+
+networkPolicy:
+  enabled: true
+  # wer die Oberfläche erreichen darf (Ingress-Controller)
+  ingressController:
+    - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: ingress-nginx } }
+  # wer /metrics der API abfragen darf (leer: niemand)
+  prometheus: []
+  #  - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+  dns:
+    - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+      podSelector: { matchLabels: { k8s-app: kube-dns } }
+  # ausgehend für API und Worker: Kartendienste (WMS/WMTS), SMTP der Kommunen, Virenscanner
+  ausgehend:
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16] } }]
+      ports: [{ port: 443, protocol: TCP }]
+
+podDisruptionBudget:
+  enabled: true

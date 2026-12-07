@@ -1,0 +1,70 @@
+{
+  "realm": "musterstadt",
+  "displayName": "Pachtverwaltung Musterstadt",
+  "enabled": true,
+  "sslRequired": "external",
+  "loginWithEmailAllowed": false,
+  "editUsernameAllowed": false,
+  "registrationAllowed": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["de"],
+  "defaultLocale": "de",
+  "accessTokenLifespan": 300,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 10,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "quickLoginCheckMilliSeconds": 1000,
+  "minimumQuickLoginWaitSeconds": 60,
+  "roles": {
+    "realm": [
+      {"name": "auskunft", "description": "alles lesen, keine Exporte mit personenbezogenen Daten"},
+      {"name": "sachbearbeitung", "description": "Verträge, Pächter, Pachtflächen, Dokumente, Aufgaben bearbeiten; Druck"},
+      {"name": "aussendienst", "description": "lesen, Feststellungen, Aufgaben erledigen, Außendienst-Paket"},
+      {"name": "fachadministration", "description": "Stammdaten, Vorlagen, Ansichten, eigene Auswertungen, Importe, Löschen"},
+      {"name": "mandantenadministration", "description": "Benutzer und Rollen, ALKIS-Import, Wiederherstellung, Bestand ersetzen"},
+      {"name": "pruefung", "description": "lesen, Vorgänge, Journal, Integritätsprüfung, Auszüge"}
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "pachtverwaltung-web",
+      "name": "Pachtverwaltung (Web)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:8090/*"],
+      "webOrigins": ["http://localhost:8090"],
+      "attributes": {"pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:8090/*"}
+    },
+    {
+      "clientId": "pachtverwaltung-test",
+      "name": "Nur Demo und automatische Tests",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    {"username": "m.muster", "firstName": "Maria", "lastName": "Muster", "enabled": true, "emailVerified": true,
+     "email": "m.muster@musterstadt.example",
+     "credentials": [{"type": "password", "value": "demo", "temporary": false}], "realmRoles": ["sachbearbeitung"]},
+    {"username": "a.auskunft", "firstName": "Anton", "lastName": "Auskunft", "enabled": true, "emailVerified": true,
+     "email": "a.auskunft@musterstadt.example",
+     "credentials": [{"type": "password", "value": "demo", "temporary": false}], "realmRoles": ["auskunft"]},
+    {"username": "f.feld", "firstName": "Frieda", "lastName": "Feld", "enabled": true, "emailVerified": true,
+     "email": "f.feld@musterstadt.example",
+     "credentials": [{"type": "password", "value": "demo", "temporary": false}], "realmRoles": ["aussendienst"]},
+    {"username": "r.revision", "firstName": "Rita", "lastName": "Revision", "enabled": true, "emailVerified": true,
+     "email": "r.revision@musterstadt.example",
+     "credentials": [{"type": "password", "value": "demo", "temporary": false}], "realmRoles": ["pruefung"]},
+    {"username": "v.verwaltung", "firstName": "Volker", "lastName": "Verwaltung", "enabled": true, "emailVerified": true,
+     "email": "v.verwaltung@musterstadt.example",
+     "credentials": [{"type": "password", "value": "demo", "temporary": false}],
+     "realmRoles": ["fachadministration", "mandantenadministration"]}
+  ]
+}

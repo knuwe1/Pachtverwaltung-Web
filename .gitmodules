@@ -1,0 +1,3 @@
+[submodule "kern"]
+	path = kern
+	url = ../Pachtverwaltung-Core.git

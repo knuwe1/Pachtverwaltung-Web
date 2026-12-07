@@ -1,0 +1,87 @@
+name: "Fehler melden"
+description: "Einen Fehler beschreiben, damit er nachvollzogen und behoben werden kann."
+title: "[Fehler] "
+labels: ["type: bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte beschreibe den Fehler möglichst konkret. Ein Screenshot mit Testdaten hilft oft.
+        Nutze keine personenbezogenen Echtdaten oder vertraulichen Vertragsdokumente.
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Betroffener Funktionsbereich
+      options:
+        - Flurstücksverwaltung / ALKIS
+        - Pachtvertragsverwaltung
+        - Vertragspartner
+        - Flächenzuordnung
+        - Dokumentenverwaltung
+        - GIS / Kartenansicht
+        - Benutzer und Berechtigungen
+        - Übergreifend / Sonstiges
+    validations:
+      required: true
+  - type: textarea
+    id: fehler
+    attributes:
+      label: Fehlerbeschreibung
+      description: Was funktioniert nicht? Wann ist der Fehler aufgetreten?
+      placeholder: "Beim Speichern einer Flurstückszuordnung ..."
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte zum Nachstellen
+      description: Mit welchen Schritten lässt sich der Fehler reproduzieren?
+      placeholder: |
+        1. Testvertrag öffnen.
+        2. Flurstück auswählen.
+        3. Auf Speichern klicken.
+        4. Fehlverhalten beobachten.
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Erwartetes Verhalten
+      description: Was sollte stattdessen passieren?
+    validations:
+      required: true
+  - type: textarea
+    id: tatsaechlich
+    attributes:
+      label: Tatsächliches Verhalten
+      description: Was passiert wirklich? Bitte ggf. die genaue Fehlermeldung nennen.
+    validations:
+      required: true
+  - type: dropdown
+    id: auswirkung
+    attributes:
+      label: Fachliche Auswirkung
+      description: Wie stark beeinträchtigt der Fehler die Arbeit?
+      options:
+        - Kritisch – wesentlicher Ablauf nicht nutzbar oder Datenintegrität gefährdet
+        - Hoch – wichtige Funktion nicht nutzbar
+        - Mittel – Funktion eingeschränkt, Umgehung möglich
+        - Niedrig – geringfügige Beeinträchtigung
+        - Noch unklar
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Testumgebung oder Anwendungsversion
+      description: Falls bekannt, z. B. Testsystem, Version oder Datum des Tests.
+      placeholder: "Testumgebung / Version ..."
+    validations:
+      required: false
+  - type: textarea
+    id: nachweise
+    attributes:
+      label: Screenshots, Fehlermeldungen und weitere Hinweise
+      description: Hier können Screenshots oder Links eingefügt werden. Bitte Echtdaten vorher entfernen.
+    validations:
+      required: false

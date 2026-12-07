@@ -1,0 +1,311 @@
+# Web-Anwendung der Pachtverwaltung – Betrieb im Rathaus (Sicherheitsprüfung 12/2026, #47).
+# Anleitung: Kapitel 7 der Dokumentation (kern/docs/07-betrieb.md). Kurz:
+#   cp .env.beispiel .env  (PACHT_DOMAIN eintragen)  →  ./geheimnisse.sh anlegen  →  Zertifikat ablegen oder ACME
+#   docker compose up -d --build
+#
+# Unterschiede zur Demo (deploy/compose):
+# - HTTPS mit eigenem Zertifikat oder ACME (Profil „acme“); HTTP leitet nur weiter. Einziger veröffentlichter Dienst: web.
+# - Keycloak im Produktionsmodus (start) mit eigener PostgreSQL-Datenbank, ohne Demo-Bereich und Demokonten.
+# - Geheimnisse als Secret-Dateien (geheim/, von geheimnisse.sh erzeugt) – nicht in der Umgebung der Container.
+# - Datenbank nur in internen Netzen, Verbindungen mit TLS und Zertifikatsprüfung (verify-full, eigene CA).
+# - PACHT_UMGEBUNG=betrieb, schreibgeschützte Container, Ressourcengrenzen, begrenzte Protokolldateien.
+# - Sicherung (pg_dump je Mandant, Steuerdatenbank, Rollen, Keycloak) mit ./sichern.sh, Übung mit ./wiederherstellung-ueben.sh.
+name: pacht-betrieb
+
+x-haertung: &haertung
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-protokoll: &protokoll
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+# PostgreSQL braucht zum Start einige Rechte (Verzeichnisse anlegen, auf den Benutzer postgres wechseln)
+x-postgres: &postgres
+  image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp
+    - /var/run/postgresql
+  <<: *protokoll
+
+x-server-bau: &server-bau
+  build:
+    context: ../..
+    dockerfile: server/Dockerfile
+    target: betrieb
+
+# Verbindungen zur Datenbank: TLS mit Prüfung gegen die eigene CA (geheimnisse.sh), Passwörter aus Secret-Dateien
+x-datenbank: &datenbank
+  PACHT_UMGEBUNG: betrieb
+  PACHT_STEUER_HOST: db
+  PACHT_STEUER_DB: pacht_steuerung
+  PACHT_STEUER_DSN: "host=db dbname=pacht_steuerung user=pacht_app sslmode=verify-full sslrootcert=/run/secrets/db_ca"
+  PACHT_DB_SSLMODE: verify-full
+  PACHT_DB_SSLROOTCERT: /run/secrets/db_ca
+  PACHT_APP_DB_USER: pacht_app
+  PACHT_APP_DB_PASSWORT_FILE: /run/secrets/app_db_passwort
+  PACHT_MANDANTEN_SCHLUESSEL_FILE: /run/secrets/mandanten_schluessel
+  PACHT_KARTEN_ERLAUBTE_SERVER: ${PACHT_KARTEN_ERLAUBTE_SERVER:-}
+  PACHT_VIRENSCANNER: ${PACHT_VIRENSCANNER:-}
+  PACHT_PROTOKOLL_FORMAT: json
+
+services:
+  # Datenbanken der Kommunen und Steuerdatenbank. Kein veröffentlichter Port: Zugriff nur aus dem Netz „daten“.
+  # QGIS-Arbeitsplätze, die weiter direkt arbeiten sollen, brauchen einen eigenen, bewusst freigegebenen Zugang (Doku).
+  db:
+    <<: *postgres
+    # TLS-Schlüssel: PostgreSQL verlangt eigene Datei des Benutzers postgres mit Rechten 0600 – daher kopiert
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        install -m 600 -o postgres -g postgres /run/secrets/db_tls_schluessel /var/run/postgresql/server.key &&
+        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/run/secrets/db_tls_zertifikat
+        -c ssl_key_file=/var/run/postgresql/server.key -c ssl_min_protocol_version=TLSv1.2
+        -c hba_file=/etc/pacht/pg_hba.conf -c password_encryption=scram-sha-256
+    environment:
+      POSTGRES_DB: pacht_steuerung
+      POSTGRES_USER: pacht_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_passwort
+    secrets: [db_admin_passwort, db_tls_zertifikat, db_tls_schluessel]
+    volumes:
+      - db_daten:/var/lib/postgresql/data
+      - ./postgres/pg_hba.conf:/etc/pacht/pg_hba.conf:ro
+    networks: [daten]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pacht_admin -d pacht_steuerung"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    deploy:
+      resources:
+        limits: { cpus: "${PACHT_GRENZE_DB_CPU:-2}", memory: "${PACHT_GRENZE_DB_SPEICHER:-4g}", pids: 512 }
+
+  # Bei jedem Start: Schema der Steuerdatenbank, technische Benutzer, Migrationen aller Mandanten.
+  # Kommunen anlegen: docker compose run --rm einrichtung python -m pachtserver.verwaltung … (Doku)
+  einrichtung:
+    <<: [*haertung, *server-bau, *protokoll]
+    command: ["sh", "-c", "python -m pachtserver.verwaltung steuerung-einrichten && python -m pachtserver.verwaltung app-benutzer-einrichten && python -m pachtserver.migration hochziehen"]
+    volumes:
+      - /tmp
+    environment:
+      <<: *datenbank
+      PACHT_ADMIN_USER: pacht_admin
+      PACHT_ADMIN_PASSWORT_FILE: /run/secrets/db_admin_passwort
+      PACHT_AUSWERTUNG_DB_USER: pacht_auswertung_login
+      PACHT_AUSWERTUNG_DB_PASSWORT_FILE: /run/secrets/auswertung_db_passwort
+      PACHT_BESTAND_DB_USER: pacht_bestand_login
+      PACHT_BESTAND_DB_PASSWORT_FILE: /run/secrets/bestand_db_passwort
+    secrets: [db_admin_passwort, app_db_passwort, mandanten_schluessel, auswertung_db_passwort, bestand_db_passwort, db_ca]
+    networks: [daten]
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { cpus: "1", memory: 1g, pids: 512 }
+
+  api:
+    <<: [*haertung, *server-bau, *protokoll]
+    restart: unless-stopped
+    volumes:
+      - /tmp
+      - api_karten:/var/cache/pacht-karten
+    environment:
+      <<: *datenbank
+      PACHT_OIDC_URL: https://${PACHT_DOMAIN:?fehlt – .env anlegen (.env.beispiel)}/auth
+      PACHT_OIDC_INTERN_URL: http://keycloak:8080/auth
+      PACHT_AUSWERTUNG_DB_USER: pacht_auswertung_login
+      PACHT_AUSWERTUNG_DB_PASSWORT_FILE: /run/secrets/auswertung_db_passwort
+      PACHT_KENNZAHLEN_TOKEN_FILE: /run/secrets/kennzahlen_token
+      PACHT_API_PROZESSE: ${PACHT_API_PROZESSE:-2}
+    secrets: [app_db_passwort, mandanten_schluessel, auswertung_db_passwort, kennzahlen_token, db_ca]
+    # „mitte“: erreichbar für nginx (und Prometheus), ausgehend für Kartendienste; „daten“: nur zur Datenbank
+    networks: [mitte, daten]
+    depends_on:
+      einrichtung:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits: { cpus: "${PACHT_GRENZE_API_CPU:-2}", memory: "${PACHT_GRENZE_API_SPEICHER:-2g}", pids: 512 }
+
+  # Hintergrundaufgaben (Pakete, Lagepläne, Importe, Bereinigung des Zugriffsprotokolls)
+  worker:
+    <<: [*haertung, *server-bau, *protokoll]
+    restart: unless-stopped
+    command: ["python", "-m", "pachtserver.worker"]
+    volumes:
+      - /tmp
+      - worker_karten:/var/cache/pacht-karten
+    #   - /srv/pacht/eingang:/daten/eingang:ro   (Eingangsordner je Kommune, lesbar für UID 10001)
+    environment:
+      <<: *datenbank
+      PACHT_BESTAND_DB_USER: pacht_bestand_login
+      PACHT_BESTAND_DB_PASSWORT_FILE: /run/secrets/bestand_db_passwort
+    secrets: [app_db_passwort, mandanten_schluessel, bestand_db_passwort, db_ca]
+    networks: [mitte, daten]
+    depends_on:
+      einrichtung:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits: { cpus: "${PACHT_GRENZE_WORKER_CPU:-2}", memory: "${PACHT_GRENZE_WORKER_SPEICHER:-2g}", pids: 512 }
+
+  # Datenbank des Anmeldedienstes – getrennt von den Fachdaten, nur im Netz „keycloak_daten“ erreichbar
+  keycloak-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD_FILE: /run/secrets/keycloak_db_passwort
+    secrets: [keycloak_db_passwort]
+    volumes:
+      - keycloak_daten:/var/lib/postgresql/data
+    networks: [keycloak_daten]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U keycloak -d keycloak"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    deploy:
+      resources:
+        limits: { cpus: "1", memory: 1g, pids: 512 }
+
+  # Anmeldung im Produktionsmodus (start): Hostname fest, HTTP nur im internen Netz hinter nginx (TLS dort).
+  # Keycloak liest Passwörter nur aus Variablen – sie werden erst beim Start aus den Secret-Dateien gesetzt und stehen
+  # so nicht in der Konfiguration des Containers (docker inspect).
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    <<: *protokoll
+    entrypoint:
+      - /bin/bash
+      - -c
+      - >-
+        export KC_DB_PASSWORD="$$(< /run/secrets/keycloak_db_passwort)"
+        KC_BOOTSTRAP_ADMIN_PASSWORD="$$(< /run/secrets/keycloak_admin_passwort)" &&
+        exec /opt/keycloak/bin/kc.sh start
+    environment:
+      KC_DB: postgres
+      KC_DB_URL_HOST: keycloak-db
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: keycloak
+      # erster Administrator (Bereich master); nach der Einrichtung eigene Konten anlegen und diesen sperren (Doku)
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${PACHT_KEYCLOAK_ADMIN:-pacht-admin}
+      KC_HOSTNAME: https://${PACHT_DOMAIN:?fehlt – .env anlegen (.env.beispiel)}/auth
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_LOG_CONSOLE_OUTPUT: json
+      # ein Knoten: keine Sitzungs-Route im Cookie
+      KC_SPI_STICKY_SESSION_ENCODER__INFINISPAN__SHOULD_ATTACH_ROUTE: "false"
+    secrets: [keycloak_db_passwort, keycloak_admin_passwort]
+    networks: [mitte, keycloak_daten]
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { cpus: "${PACHT_GRENZE_KEYCLOAK_CPU:-2}", memory: "${PACHT_GRENZE_KEYCLOAK_SPEICHER:-2g}", pids: 1024 }
+
+  # Oberfläche und einziger Zugang von außen: HTTPS (443), HTTP (80) nur Weiterleitung und ACME.
+  # Lädt Zertifikate alle 6 Stunden neu (nach Erneuerung durch ACME oder Austausch der Dateien).
+  web:
+    <<: [*haertung, *protokoll]
+    restart: unless-stopped
+    build:
+      context: ../..
+      dockerfile: client/Dockerfile
+    command: ["sh", "-c", "(while sleep 21600; do nginx -s reload; done) & exec nginx -g 'daemon off;'"]
+    # Zertifikate in zertifikate/ (0750, Dateien 0640): lesbar über die Gruppe des Benutzers, dem die Installation gehört
+    group_add: ["${PACHT_DATEI_GID:?fehlt – ./geheimnisse.sh anlegen}"]
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./nginx-tls.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx-verwaltung.conf:/etc/nginx/verwaltung.conf:ro
+      - ./zertifikate:/etc/nginx/tls:ro
+      - acme_webroot:/var/www/acme:ro
+    ports:
+      - "${PACHT_ADRESSE:-0.0.0.0}:${PACHT_HTTP_PORT:-80}:8080"
+      - "${PACHT_ADRESSE:-0.0.0.0}:${PACHT_HTTPS_PORT:-443}:8443"
+    networks: [mitte]
+    depends_on:
+      - api
+      - keycloak
+    deploy:
+      resources:
+        limits: { cpus: "1", memory: 512m, pids: 512 }
+
+  # Zertifikat über ACME (Let's Encrypt), nur mit Profil „acme“; erste Ausstellung siehe Doku
+  certbot:
+    profiles: [acme]
+    image: certbot/certbot:v5.10.0@sha256:c5698da859429ccee0fcc299a8000368198222d1f9e789ab6e388b491e8ce06d
+    restart: unless-stopped
+    <<: *protokoll
+    entrypoint: ["sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/acme --deploy-hook /acme-haken.sh; sleep 12h & wait $$!; done"]
+    environment:
+      PACHT_DATEI_GID: ${PACHT_DATEI_GID:?fehlt – ./geheimnisse.sh anlegen}
+    volumes:
+      - acme_zustand:/etc/letsencrypt
+      - acme_webroot:/var/www/acme
+      - ./zertifikate:/tls
+      - ./acme-haken.sh:/acme-haken.sh:ro
+    networks: [mitte]
+
+  # Sicherung und Übung der Wiederherstellung (nur über ./sichern.sh, startet nicht mit „up“)
+  sicherung:
+    <<: *postgres
+    profiles: [werkzeuge]
+    restart: "no"
+    user: "${PACHT_SICHERUNG_UID:-1000}:${PACHT_SICHERUNG_GID:-1000}"
+    cap_add: []
+    entrypoint: ["sh", "/werkzeuge/sichern-im-container.sh"]
+    environment:
+      PACHT_SICHERUNG_TAGE: ${PACHT_SICHERUNG_TAGE:-14}
+    secrets: [db_admin_passwort, keycloak_db_passwort, db_ca]
+    volumes:
+      - ./sichern-im-container.sh:/werkzeuge/sichern-im-container.sh:ro
+      - ${PACHT_SICHERUNG_ORDNER:-./sicherung}:/sicherung
+    networks: [daten, keycloak_daten]
+
+secrets:
+  db_admin_passwort: { file: ./geheim/db_admin_passwort }
+  app_db_passwort: { file: ./geheim/app_db_passwort }
+  mandanten_schluessel: { file: ./geheim/mandanten_schluessel }
+  auswertung_db_passwort: { file: ./geheim/auswertung_db_passwort }
+  bestand_db_passwort: { file: ./geheim/bestand_db_passwort }
+  keycloak_db_passwort: { file: ./geheim/keycloak_db_passwort }
+  keycloak_admin_passwort: { file: ./geheim/keycloak_admin_passwort }
+  kennzahlen_token: { file: ./geheim/kennzahlen_token }
+  db_ca: { file: ./geheim/db_ca.pem }
+  db_tls_zertifikat: { file: ./geheim/db_tls_zertifikat.pem }
+  db_tls_schluessel: { file: ./geheim/db_tls_schluessel.pem }
+
+networks:
+  # Oberfläche, API, Worker, Anmeldung; ausgehend erlaubt (Kartendienste, SMTP der Kommune)
+  mitte:
+  # nur Datenbank und die Dienste, die sie brauchen – ohne Weg nach außen
+  daten:
+    internal: true
+  keycloak_daten:
+    internal: true
+
+volumes:
+  db_daten:
+  keycloak_daten:
+  api_karten:
+  worker_karten:
+  acme_zustand:
+  acme_webroot:

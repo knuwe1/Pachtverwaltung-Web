@@ -1,0 +1,32 @@
+Pachtverwaltung-Web
+Teil der Produktfamilie Pachtverwaltung (Pachtverwaltung-Core, -Web, -QGIS)
+
+Copyright 2026 Knut Wehr und Jens Rieso
+
+Ursprung:
+  Entstanden als privates Projekt von Knut Wehr und Jens Rieso:
+  Fachanwendung zur Verwaltung kommunaler Pachtverträge.
+  Ursprüngliche Quelle: https://github.com/knuwe1/Pachtverwaltung-Web
+
+Urheber (Miturheber nach § 8 UrhG):
+  Knut Wehr  – Software Engineer
+  Jens Rieso – Product Owner
+
+Diese Software steht unter der Apache License, Version 2.0 (siehe LICENSE).
+
+Nach Abschnitt 4(d) der Lizenz muss jedes abgeleitete Werk, das weitergegeben
+wird, die Vermerke dieser NOTICE-Datei in lesbarer Form enthalten: in einer
+mitgelieferten NOTICE-Datei, in der Dokumentation oder in der Anzeige der
+Software, wo solche Hinweise üblicherweise erscheinen.
+
+Die Namen der Urheber dürfen ohne deren vorherige schriftliche Zustimmung
+nicht zur Bewerbung abgeleiteter Produkte verwendet werden (Abschnitt 6 der
+Lizenz).
+
+Komponenten Dritter:
+  kern/  Pachtverwaltung-Core (Git-Submodul), eigene LICENSE und NOTICE.
+  Die Python-Pakete (server/requirements.txt), die npm-Pakete
+  (client/package-lock.json) und die Basis-Images (Dockerfiles, Compose,
+  Helm) werden beim Bau bezogen und stehen unter ihren eigenen Lizenzen.
+  Übersicht: THIRD-PARTY-NOTICES.md. Die Lizenztexte der npm-Pakete im
+  Bundle der Oberfläche stehen in THIRD-PARTY-NOTICES.txt neben index.html.

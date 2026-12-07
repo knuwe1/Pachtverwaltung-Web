@@ -1,0 +1,61 @@
+{{- $name := include "pacht.name" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-web
+  labels:
+    {{- include "pacht.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  replicas: {{ .Values.web.replicas }}
+  selector:
+    matchLabels:
+      {{- include "pacht.auswahl" (list . "web") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "pacht.labels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+      annotations:
+        checksum/konfiguration: {{ include (print $.Template.BasePath "/web-konfiguration.yaml") . | sha256sum | trunc 16 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "pacht.podSicherheit" 101 | nindent 8 }}
+      containers:
+        - name: web
+          image: {{ include "pacht.image" (list .Values.images.web .Chart.AppVersion) }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          livenessProbe:
+            httpGet: { path: /index.html, port: http }
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: { path: /index.html, port: http }
+            periodSeconds: 10
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext:
+            {{- include "pacht.containerSicherheit" . | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: konfiguration, mountPath: /etc/nginx/conf.d/default.conf, subPath: default.conf, readOnly: true }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - name: konfiguration
+          configMap: { name: {{ $name }}-web }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-web
+  labels:
+    {{- include "pacht.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  selector:
+    {{- include "pacht.auswahl" (list . "web") | nindent 4 }}
+  ports: [{ name: http, port: 8080, targetPort: http }]

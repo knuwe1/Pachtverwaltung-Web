@@ -1,0 +1,82 @@
+{{- $name := include "pacht.name" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-api
+  labels:
+    {{- include "pacht.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  replicas: {{ .Values.api.replicas }}
+  selector:
+    matchLabels:
+      {{- include "pacht.auswahl" (list . "api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "pacht.labels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "pacht.podSicherheit" 10001 | nindent 8 }}
+      containers:
+        - name: api
+          image: {{ include "pacht.image" (list .Values.images.api .Chart.AppVersion) }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          ports: [{ name: http, containerPort: 8000 }]
+          env:
+            {{- include "pacht.umgebung" . | nindent 12 }}
+            - { name: PACHT_OIDC_URL, value: {{ .Values.keycloak.oeffentlichUrl | quote }} }
+            - { name: PACHT_OIDC_INTERN_URL, value: {{ printf "%s%s" .Values.keycloak.intern .Values.keycloak.pfad | quote }} }
+            - { name: PACHT_AUSWERTUNG_DB_USER, value: {{ .Values.datenbank.auswertungBenutzer | quote }} }
+            - { name: PACHT_AUSWERTUNG_DB_PASSWORT_FILE, value: /run/secrets/auswertung_db_passwort }
+            - { name: PACHT_KENNZAHLEN_TOKEN_FILE, value: /run/secrets/kennzahlen_token }
+            - { name: PACHT_API_PROZESSE, value: {{ .Values.api.prozesse | quote }} }
+          startupProbe:
+            httpGet: { path: /api/gesundheit, port: http }
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /api/gesundheit, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet: { path: /api/bereit, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          securityContext:
+            {{- include "pacht.containerSicherheit" . | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: karten, mountPath: /var/cache/pacht-karten }
+            - { name: geheim, mountPath: /run/secrets, readOnly: true }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - name: karten
+          emptyDir: { sizeLimit: {{ .Values.api.kartenZwischenspeicher }} }
+        - name: geheim
+          secret:
+            secretName: {{ .Values.secrets.name }}
+            defaultMode: 0440
+            items:
+              {{- range concat (include "pacht.laufzeitSchluessel" . | fromJsonArray) (list "auswertung_db_passwort" "kennzahlen_token") }}
+              - { key: {{ . }}, path: {{ . }} }
+              {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-api
+  labels:
+    {{- include "pacht.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  selector:
+    {{- include "pacht.auswahl" (list . "api") | nindent 4 }}
+  ports: [{ name: http, port: 8000, targetPort: http }]

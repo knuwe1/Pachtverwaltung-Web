@@ -1,0 +1,60 @@
+# Aktualisierungen der festgelegten Abhängigkeiten (#14): Lock-Dateien (Python, npm), Basis-Images per Digest
+# (Dockerfiles, Demo- und Betriebs-Compose) und GitHub Actions. Sicherheitsupdates kommen zusätzlich sofort, wenn in den
+# Repository-Einstellungen „Dependabot security updates“ aktiv ist. PRs gehen nach dev wie jede andere Änderung.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /server
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["type: improvement", "security"]
+    groups:
+      python:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /client
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["type: improvement", "security"]
+    groups:
+      tiptap:
+        patterns: ["@tiptap/*"]
+      client:
+        patterns: ["*"]
+        exclude-patterns: ["@tiptap/*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/server, /client]
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["type: improvement", "security"]
+
+  - package-ecosystem: docker-compose
+    # Demo-Compose und Betrieb (PostgreSQL, Keycloak, certbot per Digest; #89)
+    directories: [/deploy/compose, /deploy/betrieb]
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["type: improvement", "security"]
+    ignore:
+      # PostGIS-Minor-Wechsel brauchen ALTER EXTENSION in bestehenden Volumes – nur bewusst von Hand
+      - dependency-name: postgis/postgis
+        update-types: [version-update:semver-minor, version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+    labels: ["type: improvement", "security"]

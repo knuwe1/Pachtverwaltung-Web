@@ -1,0 +1,6 @@
+# Geheimnisse, Zertifikate, Sicherungen und Einstellungen der Installation – nie ins Repository
+.env
+geheim/
+zertifikate/
+sicherung/
+keycloak/*-realm.json

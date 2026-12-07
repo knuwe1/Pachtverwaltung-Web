@@ -1,0 +1,88 @@
+{{- if .Values.einrichtung.enabled }}
+{{- $name := include "pacht.name" . -}}
+{{- $d := .Values.datenbank -}}
+# Einrichtung (wie der Dienst „einrichtung“ in Compose): vor der Installation und vor jedem Update – API und Worker
+# starten erst danach (sonst wartete „helm --wait“ auf eine API ohne Steuerdatenbank). Läuft als einziger
+# Teil mit den Zugangsdaten des Eigentümers (Secret {{ .Values.secrets.adminName }}); alle Schritte sind wiederholbar.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}-einrichtung
+  labels:
+    {{- include "pacht.labels" . | nindent 4 }}
+    app.kubernetes.io/component: einrichtung
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    # bleibt bis zum nächsten Lauf stehen: Protokoll mit kubectl logs job/{{ $name }}-einrichtung
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: {{ .Values.einrichtung.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.einrichtung.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "pacht.labels" . | nindent 8 }}
+        app.kubernetes.io/component: einrichtung
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "pacht.podSicherheit" 10001 | nindent 8 }}
+      containers:
+        - name: einrichtung
+          image: {{ include "pacht.image" (list .Values.images.api .Chart.AppVersion) }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          command:
+            - sh
+            - -ec
+            - |
+              python -m pachtserver.verwaltung steuerung-einrichten
+              python -m pachtserver.verwaltung app-benutzer-einrichten
+              {{- range .Values.mandanten }}
+              {{- if contains "'" (printf "%s%s" .name .kennung) }}{{ fail "mandanten: Name und Kennung ohne Apostroph" }}{{ end }}
+              {{- $host := .dbHost | default $d.host }}
+              {{- $port := .dbPort | default $d.port }}
+              {{- if .neu }}
+              python -m pachtserver.verwaltung datenbank-anlegen --db-host {{ $host | squote }} --db-port {{ $port }} --db-name {{ .dbName | squote }}
+              {{- end }}
+              python -m pachtserver.verwaltung mandant-anlegen --kennung {{ .kennung | squote }} --name {{ .name | squote }} --db-host {{ $host | squote }} --db-port {{ $port }} --db-name {{ .dbName | squote }} --anmeldebereich {{ .anmeldebereich | default .kennung | squote }}{{ if ne .connectEinschraenken false }} --connect-einschraenken{{ end }}
+              {{- end }}
+              python -m pachtserver.migration hochziehen
+          env:
+            {{- include "pacht.umgebung" . | nindent 12 }}
+            - { name: PACHT_STEUER_HOST, value: {{ $d.host | quote }} }
+            - { name: PACHT_STEUER_PORT, value: {{ $d.port | quote }} }
+            - { name: PACHT_STEUER_DB, value: {{ $d.steuerDb | quote }} }
+            - { name: PACHT_ADMIN_USER, value: {{ $d.adminBenutzer | quote }} }
+            - { name: PACHT_ADMIN_PASSWORT_FILE, value: /run/secrets/admin_passwort }
+            - { name: PACHT_AUSWERTUNG_DB_USER, value: {{ $d.auswertungBenutzer | quote }} }
+            - { name: PACHT_AUSWERTUNG_DB_PASSWORT_FILE, value: /run/secrets/auswertung_db_passwort }
+            - { name: PACHT_BESTAND_DB_USER, value: {{ $d.bestandBenutzer | quote }} }
+            - { name: PACHT_BESTAND_DB_PASSWORT_FILE, value: /run/secrets/bestand_db_passwort }
+          resources: {{- toYaml .Values.einrichtung.resources | nindent 12 }}
+          securityContext:
+            {{- include "pacht.containerSicherheit" . | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: geheim, mountPath: /run/secrets, readOnly: true }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - name: geheim
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: {{ .Values.secrets.name }}
+                  items:
+                    {{- range concat (include "pacht.laufzeitSchluessel" . | fromJsonArray) (list "auswertung_db_passwort" "bestand_db_passwort") }}
+                    - { key: {{ . }}, path: {{ . }} }
+                    {{- end }}
+              - secret:
+                  name: {{ .Values.secrets.adminName }}
+                  items: [{ key: admin_passwort, path: admin_passwort }]
+{{- end }}

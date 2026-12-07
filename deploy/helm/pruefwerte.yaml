@@ -1,0 +1,18 @@
+# Werte für die Prüfung des Charts in der CI (helm lint/template, kubeconform) – alle Schalter einmal an
+datenbank:
+  ziele: [{ ipBlock: { cidr: 10.20.0.5/32 } }]
+keycloak:
+  ziele: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: keycloak } } }]
+worker:
+  gruppen:
+    - { name: alle, replicas: 1 }
+    - { name: grossstadt, replicas: 2, mandanten: [grossstadt] }
+mandanten:
+  - { kennung: grossstadt, name: Stadt Großstadt, dbName: pacht_grossstadt, neu: true }
+  - { kennung: dorf, name: Gemeinde Dorf, dbName: pacht_dorf, dbHost: pg2.example, connectEinschraenken: false }
+networkPolicy:
+  prometheus: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } } }]
+externalSecrets:
+  enabled: true
+  laufzeit: [{ secretKey: app_db_passwort, remoteRef: { key: pacht/db, property: app } }]
+  admin: [{ secretKey: admin_passwort, remoteRef: { key: pacht/db, property: admin } }]

@@ -1,0 +1,69 @@
+{{- $name := include "pacht.name" . -}}
+{{- $mitEigener := list -}}
+{{- range .Values.worker.gruppen }}{{ $mitEigener = concat $mitEigener (.mandanten | default list) }}{{ end -}}
+{{- $root := . -}}
+{{- range .Values.worker.gruppen }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-worker-{{ .name }}
+  labels:
+    {{- include "pacht.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: worker
+    pachtverwaltung/worker-gruppe: {{ .name }}
+spec:
+  replicas: {{ .replicas | default 1 }}
+  selector:
+    matchLabels:
+      {{- include "pacht.auswahl" (list $root "worker") | nindent 6 }}
+      pachtverwaltung/worker-gruppe: {{ .name }}
+  template:
+    metadata:
+      labels:
+        {{- include "pacht.labels" $root | nindent 8 }}
+        app.kubernetes.io/component: worker
+        pachtverwaltung/worker-gruppe: {{ .name }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with $root.Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "pacht.podSicherheit" 10001 | nindent 8 }}
+      # Beim Beenden mitten im Auftrag: die Transaktion wird verworfen, ein anderer Worker erklärt den Auftrag nach
+      # Ablauf des Herzschlags (10 Minuten) als unterbrochen – die Person startet ihn neu.
+      containers:
+        - name: worker
+          image: {{ include "pacht.image" (list $root.Values.images.api $root.Chart.AppVersion) }}
+          imagePullPolicy: {{ $root.Values.images.pullPolicy }}
+          command: ["python", "-m", "pachtserver.worker"]
+          env:
+            {{- include "pacht.umgebung" $root | nindent 12 }}
+            - { name: PACHT_BESTAND_DB_USER, value: {{ $root.Values.datenbank.bestandBenutzer | quote }} }
+            - { name: PACHT_BESTAND_DB_PASSWORT_FILE, value: /run/secrets/bestand_db_passwort }
+            {{- if .mandanten }}
+            - { name: PACHT_WORKER_MANDANTEN, value: {{ join "," .mandanten | quote }} }
+            {{- else if $mitEigener }}
+            - { name: PACHT_WORKER_AUSSER, value: {{ join "," $mitEigener | quote }} }
+            {{- end }}
+          resources: {{- toYaml $root.Values.worker.resources | nindent 12 }}
+          securityContext:
+            {{- include "pacht.containerSicherheit" $root | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: karten, mountPath: /var/cache/pacht-karten }
+            - { name: geheim, mountPath: /run/secrets, readOnly: true }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - { name: karten, emptyDir: { sizeLimit: 2Gi } }
+        - name: geheim
+          secret:
+            secretName: {{ $root.Values.secrets.name }}
+            defaultMode: 0440
+            items:
+              {{- range concat (include "pacht.laufzeitSchluessel" $root | fromJsonArray) (list "bestand_db_passwort") }}
+              - { key: {{ . }}, path: {{ . }} }
+              {{- end }}
+{{- end }}
