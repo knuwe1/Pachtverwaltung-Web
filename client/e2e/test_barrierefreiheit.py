@@ -94,7 +94,9 @@ with sync_playwright() as pw:
     seite.get_by_role("button", name="Was ist neu …").click()
     expect(seite.locator(".hilfe-text h2")).to_have_text("Was ist neu")
     expect(seite.locator(".neuigkeiten h3").first).to_be_visible()
-    expect(seite.locator(".neuigkeiten a[target=_blank]").first).to_have_attribute("rel", "noopener noreferrer")
+    # externe Verweise im Changelog (falls vorhanden) öffnen ohne Zugriff auf diese Seite
+    for verweis in seite.locator(".neuigkeiten a[target=_blank]").all():
+        expect(verweis).to_have_attribute("rel", "noopener noreferrer")
     pruefen(seite, "Was ist neu")
 
     # Globale Suche offen (Strg+K) und Kontexthilfe (F1)
