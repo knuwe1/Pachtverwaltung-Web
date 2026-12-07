@@ -19,7 +19,7 @@ services:
   db:
     restart: unless-stopped  # nach einem Neustart des Rechners wieder da; make web-down hält dauerhaft an
     # Digest festgelegt; Minor-Wechsel von PostGIS braucht ALTER EXTENSION postgis UPDATE in bestehenden Volumes
-    image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
+    image: postgis/postgis:16-3.7@sha256:81a9ca54f7679a22e18d5098f2bd87ff9985c2a67ac71630d2a2fa1ca1bf0e68
     environment:
       POSTGRES_DB: kommunal_pacht
       POSTGRES_USER: pacht_admin
