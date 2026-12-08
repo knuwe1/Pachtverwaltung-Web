@@ -179,8 +179,13 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pacht_bestand') THEN
         CREATE ROLE pacht_bestand NOLOGIN;
     END IF;
+    -- Sicherung einspielen schreibt auch Kataloge (Ersteller, Aktionsarten; Core #9). Die Rolle fehlt in Datenbanken
+    -- vor Migration 0025, wenn einrichten-demo bzw. mandant-anlegen vor „migration hochziehen“ läuft; dann vergibt
+    -- sie der nächste Lauf von _rechte_erneuern.
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pacht_verwaltung') THEN
+        GRANT pacht_verwaltung TO pacht_bestand;
+    END IF;
 END $$;
-GRANT pacht_verwaltung TO pacht_bestand;  -- Sicherung einspielen schreibt auch Kataloge (Ersteller, Aktionsarten; Core #9)
 GRANT TRUNCATE ON ALL TABLES IN SCHEMA pacht TO pacht_bestand;
 GRANT INSERT, DELETE ON pacht.vorgang, pacht.vorgang_aktion TO pacht_bestand;
 GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA pacht TO pacht_bestand;
