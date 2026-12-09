@@ -139,6 +139,7 @@ def test_vorschau_und_aufteilen(umgebung):
     assert [(lo["art"], lo["nachher_m2"]) for lo in vt["PV-2023-003"]["lose"]] == [("neu", 8000)]
     assert vt["PV-2023-003"]["lose"][0]["los_bezeichnung"] == "Los Flst. 102 – Teil 2"
     assert all(x["anpassbar"] for x in v["vertraege"]) and v["unverpachtet_m2"] == 12000 and not v["leere_lose"]
+    assert v["vertraege_ohne_pachtflaeche"] == [] and not any(x["keine_aktive_mehr"] for x in v["vertraege"])
     # Fehler in der Zuordnung
     doppelt = [dict(teile[0]), dict(teile[1], ziel="los", los_id=3), *teile[2:]]
     r = c.post(f"{m}/gliederung/vorschau", headers=MARIA, json={"gml_ids": [F102], "teile": doppelt})
