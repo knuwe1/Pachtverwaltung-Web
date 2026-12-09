@@ -15,4 +15,4 @@ Das Vite-Plugin [client/lizenzhinweise.ts](client/lizenzhinweise.ts) erzeugt die
 
 Bringt ein Paket keinen Lizenztext mit, nimmt das Plugin einen ergänzten Text aus [client/lizenztexte/](client/lizenztexte/), mit Angabe der Quelle. Das betrifft heute die TipTap-Pakete (`@tiptap/*`, MIT): Ihr Lizenztext steht nur im Repository des Projekts. Fehlt beides, steht in der Datei `[UNKLAR: Lizenz manuell prüfen]`, und der Build gibt eine Warnung aus.
 
-Stand Version 1.3.1: 63 Pakete, alle mit Lizenztext. Lizenzen: MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, CC0-1.0, Unlicense.
+Stand Version 1.4.0: 63 Pakete, alle mit Lizenztext. Lizenzen: MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, CC0-1.0, Unlicense.
