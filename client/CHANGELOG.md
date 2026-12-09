@@ -10,6 +10,8 @@ sich. Versionsnummer: `server/pachtserver/__init__.py`.
 
 - **Update älterer Datenbanken:** Beim Start brach `einrichtung` mit „role "pacht_verwaltung" does not exist“ ab, wenn die Datenbank vor Migration `0025` stand. Die Mandanten werden vor den Migrationen eingerichtet; die Rolle wird dort jetzt nur vergeben, wenn es sie schon gibt, sonst beim Migrationslauf danach
 
+- **Quellenvermerk der Kartendienste im Blattrand** (#29): Lageplan und Kartenkopie setzen den Vermerk (z. B. die Lizenzbedingungen dl-de/by-2-0 mit © basemap.de / BKG) rechtsbündig in den unteren Blattrand statt mitten ins Kartenbild über dem Schriftfeld; lange Vermerke brechen auf zwei Zeilen um
+
 ## 1.3.1 – 07.12.2026
 
 Erstes Release der öffentlichen Repositories. Inhaltlich wie 1.3.0; Beispielnamen und Testdaten sind erfunden, die CI holt den Kern ohne eigenes Token. Issue- und PR-Nummern in den Abschnitten darunter beziehen sich auf die nicht öffentlichen Archiv-Repositories (Kapitel 1, Abschnitt 1.6 der Dokumentation). Kern 1.2.1.
