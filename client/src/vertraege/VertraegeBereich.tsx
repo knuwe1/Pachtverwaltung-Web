@@ -213,7 +213,9 @@ export function VertraegeBereich({ mandant, rest, navigiere, rechte, oeffneObjek
       grenze={() => navigiere([rest[0], 'pachtflaeche', rest[2], 'grenze'])} />;
   }
   if (rest[0] === 'serien-lageplaene' && rechte.includes('drucken')) {
-    return <SerienLageplaene mandant={mandant} rechte={rechte} zurueck={() => navigiere([])}
+    return <SerienLageplaene mandant={mandant} rechte={rechte} auftragId={rest[1] ? Number(rest[1]) : null}
+      zeige={(id) => navigiere(id === null ? ['serien-lageplaene'] : ['serien-lageplaene', String(id)])}
+      zurueck={() => navigiere([])}
       oeffneVertrag={(nr) => navigiere([nr, 'lageplan'])} />;
   }
   if (rest[0] === 'dokumentpruefung' && rechte.includes('bearbeiten')) {
