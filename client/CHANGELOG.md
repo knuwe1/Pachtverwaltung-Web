@@ -4,7 +4,9 @@ Funktionsänderungen der Web-Anwendung je Version; Einzelheiten in den verlinkte
 Bis 1.1.1 hatten Plugin und Web-Anwendung eine gemeinsame Version; seit der Trennung (#426) zählt jede für
 sich. Versionsnummer: `server/pachtserver/__init__.py`.
 
-## Unveröffentlicht
+## 1.4.0 – 09.12.2026
+
+Warnung beim Aufteilen von Flurstücken, wenn ein Vertrag dabei seine letzte aktive Pachtfläche verliert; Quellenvermerk der Kartendienste im Blattrand von Lageplan und Kartenkopie; Update älterer Datenbanken. Kern 1.3.0. Keine neue Migration.
 
 ### Neu
 

@@ -3,5 +3,5 @@ name: pachtverwaltung
 description: Web-Anwendung der Kommunalen Pachtverwaltung (API, Worker, Oberfläche) für Rechenzentren – Keycloak und PostgreSQL extern
 type: application
 version: 0.1.0
-appVersion: "1.3.1"
+appVersion: "1.4.0"
 kubeVersion: ">=1.27.0-0"
