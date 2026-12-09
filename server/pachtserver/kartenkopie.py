@@ -346,10 +346,11 @@ def svg(db, k: Kopie) -> str:
     kandidaten = ([(u["geom"], u["los"], 8.0, 6.0, "rgb(170,15,15)", True, True) for u in k.umrisse if u["los"]]
                   if los_beschriften else [])
     belegt = [(sx, sy, page_b, page_h)] if k.bausteine else []
-    teile += lp.kartenbild(db, r, k.ebenen, k.hinweis, flaechen, kandidaten, belegt,
-                           sx if k.bausteine else page_b - kk.RAND_MM, flst_beschriften, "Die Kartenkopie", alkis,
-                           quelle_ueber_y=sy if k.bausteine else None)
+    karte, quellenvermerk = lp.kartenbild(db, r, k.ebenen, k.hinweis, flaechen, kandidaten, belegt, flst_beschriften,
+                                          "Die Kartenkopie", alkis)
+    teile += karte
     teile.append("</g>")
+    teile.append(quellenvermerk)
     teile.append(r.rand_svg())
     if k.bausteine:
         teile.append(_textblock(k, sx, sy))
