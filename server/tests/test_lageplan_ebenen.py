@@ -373,6 +373,12 @@ def test_lageplan_mit_ebenen(umgebung):
         assert [(x[2], x[3]) for x in bilder] == [("1", "image/jpeg"), ("0.5", "image/png")]
         assert svg.index("image/jpeg") < svg.index("image/png") < svg.index('stroke="rgb(60,60,60)"')
         assert "© Test-Land DOP · © Test-Land Umwelt" in svg
+        # Quellenvermerk im Blattrand unter dem Kartenrahmen, nicht im Kartenbild (außerhalb der Beschneidung)
+        rahmen = re.search(r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="none"', svg)
+        unten = float(rahmen.group(2)) + float(rahmen.group(4))
+        vermerk = re.search(r'<text x="[\d.]+" y="([\d.]+)"[^>]*>© Test-Land DOP', svg)
+        assert unten < float(vermerk.group(1)) < unten + 10
+        assert svg.index('clip-path="url(#karte)"') < svg.index("</g>\n<text") < vermerk.start()
         luftbild = re.search(r'href="data:image/jpeg;base64,([^"]+)"', svg).group(1)
         assert Image.open(io.BytesIO(base64.b64decode(luftbild))).size[0] >= 2000  # Druckauflösung
         abrufe = len(ABRUFE)
@@ -400,6 +406,20 @@ def test_lageplan_mit_ebenen(umgebung):
             "Die Kartenebene „frueher“ aus den Stammdaten steht nicht mehr zur Verfügung."]
     finally:
         c.put(b, headers=VERA, json={"daten": {"ebenen": []}})
+
+
+def test_quellenvermerk_im_blattrand():
+    """Lange Vermerke (z. B. dl-de/by-2-0 mit basemap.de) im Hochformat: zwei Zeilen im Rand, rechtsbündig."""
+    from pachtserver import lageplan as lp
+    r = lp.Kartenrahmen(500000, 5400000, 190, 277, 1000)
+    lang = ("Es gelten die Lizenzbedingungen „Datenlizenz Deutschland - Namensnennung - Version 2.0“ bzw. "
+            "„dl-de/by-2-0” ( https://www.govdata.de/dl-de/by-2-0 ) mit den dort geforderten Angaben zum "
+            "Quellenvermerk. · © basemap.de / BKG")
+    svg = lp.quellenvermerk_svg(r, lang)
+    zeilen = re.findall(r'<text x="([\d.]+)" y="([\d.]+)"[^>]*text-anchor="end"[^>]*>([^<]+)</text>', svg)
+    assert len(zeilen) == 2 and all(float(x) == r.rand + r.rb for x, _, _ in zeilen)
+    assert r.rand + r.rh < float(zeilen[0][1]) < float(zeilen[1][1]) < r.rand + r.rh + r.rand
+    assert lp.quellenvermerk_svg(r, "") == ""
 
 
 def test_optionale_dienste_je_kommune(umgebung):
