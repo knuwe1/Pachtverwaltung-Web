@@ -3,7 +3,7 @@
 
 <img src=".github/assets/banner/banner-web.svg" width="100%" alt="Pachtverwaltung-Web">
 
-<img src=".github/assets/badges/version-web.svg" alt="Version 1.3.1"> <img src=".github/assets/badges/postgis.svg" alt="PostgreSQL 16 / PostGIS 3.4">
+<img src=".github/assets/badges/version-web.svg" alt="Version 1.4.0"> <img src=".github/assets/badges/postgis.svg" alt="PostgreSQL 16 / PostGIS 3.4">
 
 </div>
 

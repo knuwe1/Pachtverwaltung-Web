@@ -4,11 +4,18 @@ Funktionsänderungen der Web-Anwendung je Version; Einzelheiten in den verlinkte
 Bis 1.1.1 hatten Plugin und Web-Anwendung eine gemeinsame Version; seit der Trennung (#426) zählt jede für
 sich. Versionsnummer: `server/pachtserver/__init__.py`.
 
-## Unveröffentlicht
+## 1.4.0 – 09.12.2026
+
+Warnung beim Aufteilen von Flurstücken, wenn ein Vertrag dabei seine letzte aktive Pachtfläche verliert; Quellenvermerk der Kartendienste im Blattrand von Lageplan und Kartenkopie; Update älterer Datenbanken. Kern 1.3.0. Keine neue Migration.
+
+### Neu
+
+- **Warnung beim Aufteilen, wenn ein Vertrag keine aktive Pachtfläche behält** (#30): Verliert ein Vertrag beim Aufteilen eines Flurstücks sein letztes Los, nennen die *Folgen* ihn in einem Warnkasten (danach z. B. kein Lageplan). Gespeichert wird erst mit dem Häkchen „Trotzdem so aufteilen“; ändert sich die Zuordnung, ist es wieder aus. Kern mit Core #8
 
 ### Behoben
 
 - **Update älterer Datenbanken:** Beim Start brach `einrichtung` mit „role "pacht_verwaltung" does not exist“ ab, wenn die Datenbank vor Migration `0025` stand. Die Mandanten werden vor den Migrationen eingerichtet; die Rolle wird dort jetzt nur vergeben, wenn es sie schon gibt, sonst beim Migrationslauf danach
+- **Quellenvermerk der Kartendienste im Blattrand** (#29): Lageplan und Kartenkopie setzen den Vermerk (z. B. die Lizenzbedingungen dl-de/by-2-0 mit © basemap.de / BKG) rechtsbündig in den unteren Blattrand statt mitten ins Kartenbild über dem Schriftfeld; lange Vermerke brechen auf zwei Zeilen um
 
 ## 1.3.1 – 07.12.2026
 

@@ -12,7 +12,7 @@ import { Karte, type KartenTeil } from '../karte/Karte';
 import type { GeoJsonGeometrie } from '../karte/zeichnen';
 import { alsZahl, BetragFeld } from '../vertraege/PachtflaechenAktionen';
 import { Laedt } from '../zustand';
-import { Schliessen } from '../symbole';
+import { Schliessen, Warnung } from '../symbole';
 import { aussendienstVorschlagAbholen } from '../uebergabe';
 import { vorschlagUebernommen } from '../aussendienst/vorschlag';
 
@@ -35,8 +35,9 @@ type VorschauLos = { id: number | null; los_bezeichnung: string; vorher_m2: numb
   art: 'bleibt' | 'geaendert' | 'neu' | 'leer' };
 type Vorschau = { vertraege: { vertrag_id: number; vertragsnummer: string; paechter_name: string | null;
   pachtzins_pauschal_eur: number | null; vorher_m2: number; nachher_m2: number; lose: VorschauLos[]; geaendert: boolean;
-  anpassbar: boolean }[];
+  anpassbar: boolean; keine_aktive_mehr: boolean }[];
   leere_lose: { id: number; los_bezeichnung: string; vertragsnummer: string }[]; unverpachtet_m2: number;
+  vertraege_ohne_pachtflaeche: { vertrag_id: number; vertragsnummer: string; paechter_name: string | null }[];
   leere_lose_aktion: 'beenden' | 'loeschen'; pachtzins_berechnet: boolean; betrag_bezeichnung: string };
 
 const ha = (m2: number) => `${zahl(m2 / 10000, 4)} ha`;
@@ -139,6 +140,8 @@ export function FlurstueckAufteilen({ mandant, gmlIds, fertig, abbrechen, vertra
   const [grund, setGrund] = useState(vorschlag?.grund ?? '');
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
+  /** Verträge, die danach keine aktive Pachtfläche mehr haben, ausdrücklich bestätigt */
+  const [ohneBestaetigt, setOhneBestaetigt] = useState(false);
   const [vertragSuche, setVertragSuche] = useState('');
   const vorschlaege = useVertragsvorschlaege(mandant, vertragSuche);
   const ids = gmlIds.join(',');
@@ -171,6 +174,7 @@ export function FlurstueckAufteilen({ mandant, gmlIds, fertig, abbrechen, vertra
   // Folgen je Vertrag, sobald jedes Teil zugeordnet ist
   useEffect(() => {
     setV(null);
+    setOhneBestaetigt(false);
     if (!vollstaendig) { setVorschauFehler(''); return undefined; }
     const t = window.setTimeout(() => {
       api<Vorschau>(mandant, '/gliederung/vorschau', { method: 'POST', body: JSON.stringify({ gml_ids: gmlIds,
@@ -201,6 +205,11 @@ export function FlurstueckAufteilen({ mandant, gmlIds, fertig, abbrechen, vertra
     if (teile.length < 2 && !linien.length) { setFehler('Bitte zuerst Schnittlinien zeichnen.'); return; }
     if (!vollstaendig) { setFehler('Bitte jedem Teil eine Zuordnung geben.'); return; }
     if (!v) { setFehler(vorschauFehler || 'Die Folgen werden noch berechnet.'); return; }
+    if (v.vertraege_ohne_pachtflaeche.length && !ohneBestaetigt) {
+      setFehler('Bitte bestätigen, dass Verträge danach keine aktive Pachtfläche mehr haben.');
+      document.getElementById('auf-ohne-pachtflaeche')?.focus();
+      return;
+    }
     if (aenderung && !grund.trim()) {
       setFehler('Bitte einen Grund angeben – Pachtlose ändern sich.');
       document.getElementById('begruendung')?.focus();
@@ -372,6 +381,19 @@ export function FlurstueckAufteilen({ mandant, gmlIds, fertig, abbrechen, vertra
                       </li>))}
                       {v.unverpachtet_m2 > 0 && <li>unverpachtet: {ha(v.unverpachtet_m2)}</li>}
                     </ul>
+                    {v.vertraege_ohne_pachtflaeche.length > 0 && (() => {
+                      const mehrere = v.vertraege_ohne_pachtflaeche.length > 1;
+                      return (
+                        <div className="warnung" role="status">
+                          <p><Warnung /> {mehrere ? 'Diese Verträge haben' : 'Dieser Vertrag hat'} danach keine aktive
+                            Pachtfläche mehr: {v.vertraege_ohne_pachtflaeche.map((x) =>
+                              `${x.vertragsnummer}${x.paechter_name ? ` (${x.paechter_name})` : ''}`).join(', ')}.
+                            {' '}Für {mehrere ? 'sie' : 'ihn'} lässt sich z. B. kein Lageplan mehr erzeugen. Bitte prüfen,
+                            ob ein Teil einem Los {mehrere ? 'dieser Verträge' : 'dieses Vertrags'} zugeordnet werden soll.</p>
+                          <label><input id="auf-ohne-pachtflaeche" type="checkbox" checked={ohneBestaetigt}
+                            onChange={(e) => setOhneBestaetigt(e.target.checked)} /> Trotzdem so aufteilen</label>
+                        </div>);
+                    })()}
                     {vertragVorgabe && !vorgabeZugeordnet && <p className="hinweis">Noch kein Teil ist Vertrag
                       {' '}{vertragVorgabe} zugeordnet.</p>}
                     <div className="formular">
