@@ -570,15 +570,13 @@ class Kartenrahmen:
 
 
 def kartenbild(db, r: Kartenrahmen, ebenen: list[dict], hinweis, flaechen: list[str], kandidaten: list[tuple],
-               belegt: list[tuple], quelle_bis_x: float, flst_beschriften: bool = True, was: str = "Der Lageplan",
-               alkis: list[dict] | None = None, quelle_ab_x: float | None = None,
-               quelle_ueber_y: float | None = None) -> list[str]:
+               belegt: list[tuple], flst_beschriften: bool = True, was: str = "Der Lageplan",
+               alkis: list[dict] | None = None) -> tuple[list[str], str]:
     """Inhalt des Kartenrahmens von unten nach oben: Kartenebenen (Luftbild …), ALKIS-Flurstücke, `flaechen` (fertiges
     SVG, z. B. rote Umrisse), Beschriftungen – erst die `kandidaten` (Geometrie, Text, pt, min_pt, Farbe, fett, immer),
-    dann die Flurstücke ohne Überdeckung –, zuletzt der Quellenvermerk unten zwischen `quelle_ab_x` und `quelle_bis_x`
-    (links neben dem Schriftfeld); ist er dafür zu lang, steht er rechtsbündig über dem Schriftfeld (`quelle_ueber_y`),
-    notfalls kleiner. `belegt`: freizuhaltende Kästen (Schriftfeld, Übersicht …), wird ergänzt. Gemeinsam für Lageplan
-    und Kartenkopie."""
+    dann die Flurstücke ohne Überdeckung. `belegt`: freizuhaltende Kästen (Schriftfeld, Übersicht …), wird ergänzt.
+    Gemeinsam für Lageplan und Kartenkopie. -> (Teile im Kartenrahmen, Quellenvermerk der Kartendienste für den
+    Blattrand unter dem Rahmen – außerhalb der Beschneidung zu zeichnen, leer ohne Dienst)"""
     teile = []
     gezeichnet = []
     for d in ebenen:
@@ -598,16 +596,6 @@ def kartenbild(db, r: Kartenrahmen, ebenen: list[dict], hinweis, flaechen: list[
     teile += flaechen
 
     quellen = " · ".join(dict.fromkeys(d["quelle"] for d in gezeichnet if d.get("quelle")))
-    qpt = QUELLE_PT
-    if quellen:
-        qx1, qy1 = quelle_bis_x - 0.8, r.rand + r.rh - 0.2
-        if breite_mm(quellen, qpt) + 1.2 > qx1 - (r.rand if quelle_ab_x is None else quelle_ab_x) - 0.8 \
-                and quelle_ueber_y is not None:  # zu lang neben dem Schriftfeld: darüber, rechtsbündig
-            qx1, qy1 = r.rand + r.rb - 0.8, quelle_ueber_y - 0.8
-        while qpt > 4.0 and breite_mm(quellen, qpt) + 1.2 > qx1 - r.rand - 0.8:
-            qpt -= 0.5
-        qkasten = (qx1 - breite_mm(quellen, qpt) - 1.2, qy1 - qpt * PT - 0.9, qx1, qy1)
-        belegt.append(qkasten)
     rahmen = r.kasten
     sichtbar = r.sichtbar
     alle = list(kandidaten)
@@ -638,11 +626,18 @@ def kartenbild(db, r: Kartenrahmen, ebenen: list[dict], hinweis, flaechen: list[
         if gesetzt is not None:
             belegt.append(gesetzt.kasten())
             teile.append(gesetzt.svg())
-    if quellen:  # Quellenvermerk der Kartendienste, unten rechts im Kartenrahmen
-        teile.append(f'<rect x="{qkasten[0]:.2f}" y="{qkasten[1]:.2f}" width="{qkasten[2] - qkasten[0]:.2f}" '
-                     f'height="{qkasten[3] - qkasten[1]:.2f}" fill="white" fill-opacity="0.8"/>')
-        teile.append(text(qkasten[2] - 0.6, qkasten[3] - 0.6, quellen, qpt, anker="end", farbe="rgb(40,40,40)"))
-    return teile
+    return teile, quellenvermerk_svg(r, quellen)
+
+
+def quellenvermerk_svg(r: Kartenrahmen, quellen: str) -> str:
+    """Quellenvermerk der Kartendienste im Blattrand unter dem Kartenrahmen, rechtsbündig – nicht im Kartenbild;
+    höchstens zwei Zeilen, notfalls kleiner."""
+    if not quellen:
+        return ""
+    zeilen, pt = umbrechen(quellen, QUELLE_PT, r.rb, min_pt=4.0, max_zeilen=2, einzeilig_bis=QUELLE_PT)
+    x, y = r.rand + r.rb, r.rand + r.rh + 0.8
+    return "".join(text(x, y + (i + 1) * pt * PT * ZEILE - 0.2 * pt * PT, z, pt, anker="end", farbe="rgb(40,40,40)")
+                   for i, z in enumerate(zeilen))
 
 
 def nordpfeil_svg(x: float, y: float) -> str:
@@ -702,10 +697,11 @@ def blatt_svg(db, plan: Plan, nr: int, ersteller: str, stichtag: date | None = N
     if lose:
         kandidaten += [(e["geom"], e["los"], 8.0, 6.0, "rgb(170,15,15)", True, True) for e in eintraege]
     kandidaten += [(t["geom"], t["bezeichnung"] or "", 7.0, 6.0, "rgb(60,60,60)", False, False) for t in gliederung]
-    teile += kartenbild(db, r, plan.ebenen, plan.hinweis, flaechen, kandidaten, belegt, sf_x, flst_beschriften,
-                        quelle_ab_x=lb.RAND_MM + plan.uebersicht_mm[0] if plan.uebersicht_mm and plan.gemarkung_bbox
-                        else None, quelle_ueber_y=sf_y)
+    karte, quellenvermerk = kartenbild(db, r, plan.ebenen, plan.hinweis, flaechen, kandidaten, belegt,
+                                       flst_beschriften)
+    teile += karte
     teile.append("</g>")
+    teile.append(quellenvermerk)
 
     # Blattrand
     teile.append(r.rand_svg())
