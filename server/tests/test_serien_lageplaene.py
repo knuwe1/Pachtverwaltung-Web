@@ -130,6 +130,34 @@ def test_vertrag_ohne_pachtflaechen_und_nur_zip(umgebung):
         sql(cfg, "UPDATE pacht.pacht_flaeche SET aktiv = TRUE WHERE id = ANY(%s);", ids)
 
 
+def test_technischer_fehler_haelt_die_uebrigen_nicht_auf(umgebung, monkeypatch):
+    """Scheitert die Ablage eines Vertrags technisch – hier nach dem Speichern seiner Dokumente –, nimmt der
+    Sicherungspunkt nur diesen Vertrag zurück; er steht mit Grund im Ergebnis, die übrigen werden abgelegt."""
+    from pachtserver import dokumente
+    c, b, cfg, kennung = umgebung
+    echt, aufrufe = dokumente._arbeitsplatzpfad, []
+
+    def zweiter_scheitert(*args, **kwargs):
+        aufrufe.append(1)
+        if len(aufrufe) == 2:  # PV-2025-002 (sortiert der zweite, je ein Blatt)
+            raise RuntimeError("Ablage nicht erreichbar")
+        return echt(*args, **kwargs)
+    monkeypatch.setattr(dokumente, "_arbeitsplatzpfad", zweiter_scheitert)
+    try:
+        a = c.post(f"{b}/serien-lageplaene", headers=MARIA, json={"daten": {
+            "vertraege": ["PV-2024-001", "PV-2025-002"], "zip": True, "ablegen": True}}).json()
+        e = ausfuehren(c, b, kennung, a)
+        assert e["status"] == "fertig", e
+        erg = e["ergebnis"]
+        assert (erg["anzahl"], erg["erstellt"], erg["blaetter"], erg["abgelegt"]) == (2, 1, 1, True)
+        assert erg["fehler"] == [{"vertrag": "PV-2025-002", "text": "Technischer Fehler: Ablage nicht erreichbar"}]
+        assert lageplaene(cfg) == [("PV-2024-001", 1)]  # die halbe Ablage von PV-2025-002 ist zurückgenommen
+        z = zipfile.ZipFile(io.BytesIO(c.get(f"{b}/serien-lageplaene/{a['id']}.zip", headers=MARIA).content))
+        assert z.namelist() == ["Lageplan_PV-2024-001.pdf"]
+    finally:
+        sql(cfg, "DELETE FROM pacht.dokument WHERE dokument_art_code = 'LAGEPLAN';")
+
+
 def test_abbrechen(umgebung):
     """Vor dem Start abgebrochen: läuft nicht an, nichts abgelegt, kein ZIP."""
     c, b, cfg, kennung = umgebung

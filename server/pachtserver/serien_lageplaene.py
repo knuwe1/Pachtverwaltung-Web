@@ -7,17 +7,21 @@ Serien-Lagepläne (Phase 3.10, #342): die Lagepläne vieler Verträge als Hinter
   jeweiligen Vertrag abgelegt (ersetzt den vorhandenen Lageplan wie im Plugin; dafür zusätzlich das Recht
   „bearbeiten“). Jedes Blatt wird nur einmal gezeichnet.
 - **Fortschritt und Abbrechen** wie bei den anderen Hintergrundaufgaben; abgebrochen wird nichts abgelegt (eine
-  Transaktion). Verträge, für die kein Lageplan entsteht (z. B. ohne Pachtflächen), stehen mit Grund im Ergebnis und
-  halten die übrigen nicht auf.
+  Transaktion). Verträge, für die kein Lageplan entsteht (z. B. ohne Pachtflächen oder nach einem technischen Fehler
+  beim Zeichnen oder Ablegen), stehen mit Grund im Ergebnis und halten die übrigen nicht auf: Jeder Vertrag läuft in
+  einem eigenen Sicherungspunkt, ein Fehler nimmt nur seine Änderungen zurück. Nur Abbrechen, Zeitlimit und eine
+  verlorene Datenbankverbindung beenden den ganzen Auftrag.
 """
 from __future__ import annotations
 
 import io
+import logging
 import os
 import zipfile
 from datetime import date
 from typing import Any
 
+import psycopg2
 from fastapi import HTTPException
 
 from pachtkern.dokumente import safe_filename
@@ -29,6 +33,8 @@ from .rechte import hat_recht
 
 ART = "serien_lageplaene"
 MAX_VERTRAEGE = 500
+
+log = logging.getLogger("pachtserver.serien_lageplaene")
 
 
 def _anfrage(parameter: dict) -> kkd.Anfrage:
@@ -93,16 +99,28 @@ def ausfuehren(db, parameter: dict, fortschritt: auftraege.Fortschritt) -> dict:
             if fortschritt(i, len(nummern), f"Lageplan {i + 1} von {len(nummern)}: {nr}") is False:
                 raise auftraege.Abgebrochen
             try:
-                plan = lp.plane(db, nr, dienste=dienste, mit_ebenen=bool(parameter.get("ebenen", True)))
-                svgs = [lp.blatt_svg(db, plan, b, ersteller) for b in range(1, len(plan.blaetter) + 1)]
-                if parameter.get("zip", True):
-                    z.writestr(f"Lageplan_{safe_filename(nr)}.pdf", lp.pdf(svgs))
-                if parameter.get("ablegen"):
-                    lp.ablegen(db, nr, int(parameter["ersteller_id"]) if parameter.get("ersteller_id") else None,
-                               zuordnung, plan=plan, svgs=svgs)
+                with db.get_cursor():  # Sicherungspunkt je Vertrag: ein Fehler nimmt nur diesen Vertrag zurück
+                    plan = lp.plane(db, nr, dienste=dienste, mit_ebenen=bool(parameter.get("ebenen", True)))
+                    svgs = [lp.blatt_svg(db, plan, b, ersteller) for b in range(1, len(plan.blaetter) + 1)]
+                    pdf = lp.pdf(svgs) if parameter.get("zip", True) else None
+                    if parameter.get("ablegen"):
+                        lp.ablegen(db, nr, int(parameter["ersteller_id"]) if parameter.get("ersteller_id") else None,
+                                   zuordnung, plan=plan, svgs=svgs)
             except (ValueError, HTTPException) as exc:  # z. B. keine aktiven Pachtflächen (mehr)
                 fehler.append({"vertrag": nr, "text": str(getattr(exc, "detail", None) or exc)})
                 continue
+            except (auftraege.Abgebrochen, psycopg2.OperationalError, MemoryError):
+                raise  # Abbrechen, Zeitlimit (statement_timeout), Verbindung weg: der ganze Auftrag endet
+            except Exception as exc:  # noqa: BLE001 – technischer Fehler bei einem Vertrag hält die übrigen nicht auf
+                # Protokoll ohne Meldungstext und Vertragsnummer (#40); die Meldung steht im Ergebnis des Auftrags
+                log.warning("Serien-Lageplan: technischer Fehler bei einem Vertrag", exc_info=exc,
+                            extra={"art": ART, "auftrag": getattr(db, "auftrag_id", None),
+                                   "fehler": type(exc).__name__})
+                text = str(exc).strip().splitlines()[0] if str(exc).strip() else type(exc).__name__
+                fehler.append({"vertrag": nr, "text": f"Technischer Fehler: {text}"})
+                continue
+            if pdf is not None:
+                z.writestr(f"Lageplan_{safe_filename(nr)}.pdf", pdf)
             erstellt.append(nr)
             blaetter += len(svgs)
             hinweise += [h for h in plan.hinweise if h not in hinweise]
