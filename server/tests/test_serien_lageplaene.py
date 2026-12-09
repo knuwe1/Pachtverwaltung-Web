@@ -130,6 +130,58 @@ def test_vertrag_ohne_pachtflaechen_und_nur_zip(umgebung):
         sql(cfg, "UPDATE pacht.pacht_flaeche SET aktiv = TRUE WHERE id = ANY(%s);", ids)
 
 
+def test_technischer_fehler_haelt_die_uebrigen_nicht_auf(umgebung, monkeypatch):
+    """Scheitert die Ablage eines Vertrags technisch – hier nach dem Speichern seiner Dokumente –, nimmt der
+    Sicherungspunkt nur diesen Vertrag zurück; er steht mit Grund im Ergebnis, die übrigen werden abgelegt."""
+    from pachtserver import dokumente
+    c, b, cfg, kennung = umgebung
+    echt, aufrufe = dokumente._arbeitsplatzpfad, []
+
+    def zweiter_scheitert(*args, **kwargs):
+        aufrufe.append(1)
+        if len(aufrufe) == 2:  # PV-2025-002 (sortiert der zweite, je ein Blatt)
+            raise RuntimeError("Ablage nicht erreichbar")
+        return echt(*args, **kwargs)
+    monkeypatch.setattr(dokumente, "_arbeitsplatzpfad", zweiter_scheitert)
+    try:
+        a = c.post(f"{b}/serien-lageplaene", headers=MARIA, json={"daten": {
+            "vertraege": ["PV-2024-001", "PV-2025-002"], "zip": True, "ablegen": True}}).json()
+        e = ausfuehren(c, b, kennung, a)
+        assert e["status"] == "fertig", e
+        erg = e["ergebnis"]
+        assert (erg["anzahl"], erg["erstellt"], erg["blaetter"], erg["abgelegt"]) == (2, 1, 1, True)
+        assert erg["fehler"] == [{"vertrag": "PV-2025-002", "text": "Technischer Fehler: Ablage nicht erreichbar"}]
+        assert lageplaene(cfg) == [("PV-2024-001", 1)]  # die halbe Ablage von PV-2025-002 ist zurückgenommen
+        z = zipfile.ZipFile(io.BytesIO(c.get(f"{b}/serien-lageplaene/{a['id']}.zip", headers=MARIA).content))
+        assert z.namelist() == ["Lageplan_PV-2024-001.pdf"]
+    finally:
+        sql(cfg, "DELETE FROM pacht.dokument WHERE dokument_art_code = 'LAGEPLAN';")
+
+
+def test_prueflauf(umgebung):
+    """Prüflauf: nichts abgelegt, kein ZIP; nennt die Verträge, die gelingen würden, und die übrigen mit Grund –
+    hier ein Vertrag, dessen aktives Los eine leere Geometrie hat (bleibt in der Auswahl, ergibt keinen Lageplan)."""
+    c, b, cfg, kennung = umgebung
+    [(vid,)] = sql(cfg, "SELECT id FROM pacht.vertrag WHERE vertragsnummer = 'PV-2025-002';")
+    alt = sql(cfg, "SELECT id, ST_AsText(geom) FROM pacht.pacht_flaeche WHERE vertrag_id = %s AND aktiv;", vid)
+    try:
+        sql(cfg, "UPDATE pacht.pacht_flaeche SET geom = 'SRID=25832;MULTIPOLYGON EMPTY'::geometry "
+                 "WHERE id = ANY(%s);", [r[0] for r in alt])
+        a = c.post(f"{b}/serien-lageplaene", headers=MARIA, json={"daten": {
+            "vertraege": ["PV-2024-001", "PV-2025-002"], "pruefen": True, "zip": True, "ablegen": True}}).json()
+        e = ausfuehren(c, b, kennung, a)
+        assert e["status"] == "fertig", e
+        erg = e["ergebnis"]
+        assert (erg["pruefung"], erg["anzahl"], erg["erstellt"], erg["vertraege_ok"]) == (True, 2, 1, ["PV-2024-001"])
+        assert [f["vertrag"] for f in erg["fehler"]] == ["PV-2025-002"]
+        assert "keine aktiven Pachtflächen" in erg["fehler"][0]["text"]
+        assert not erg["abgelegt"] and "datei_id" not in erg and lageplaene(cfg) == []
+        assert c.get(f"{b}/serien-lageplaene/{a['id']}.zip", headers=MARIA).status_code == 404
+    finally:
+        for fid, w in alt:
+            sql(cfg, "UPDATE pacht.pacht_flaeche SET geom = ST_GeomFromText(%s, 25832) WHERE id = %s;", w, fid)
+
+
 def test_abbrechen(umgebung):
     """Vor dem Start abgebrochen: läuft nicht an, nichts abgelegt, kein ZIP."""
     c, b, cfg, kennung = umgebung

@@ -60,6 +60,8 @@ export function zusammenfassung(a: Auftrag): string {
       return `Sicherung ${e.quelle ?? ''} eingespielt.` + (Number(e.pruefkette_befunde)
         ? ` ${mehrzahl(e.pruefkette_befunde, 'Befund', 'Befunde')} in der Prüfsummenkette.` : '');
     case 'serien_lageplaene':
+      if (e.pruefung) return `Prüflauf: ${zahl(e.erstellt)} von ${mehrzahl(e.anzahl, 'Lageplan', 'Lageplänen')} würden gelingen`
+        + (Array.isArray(e.fehler) && e.fehler.length ? `, ${e.fehler.length} mit Fehler.` : '.');
       return `${zahl(e.erstellt)} von ${mehrzahl(e.anzahl, 'Lageplan', 'Lageplänen')} erstellt`
         + (Array.isArray(e.fehler) && e.fehler.length ? `, ${e.fehler.length} mit Fehler.` : '.');
     case 'statistik_bericht':
@@ -107,7 +109,9 @@ export function ziele(a: Auftrag): Ziel[] {
         ...(a.art === 'excel_import_ersetzen' && Array.isArray(e.nacharbeit) && e.nacharbeit.length
           ? [{ text: 'Nacharbeitsliste (.csv)', datei: `/import/excel/${a.id}/nacharbeit.csv` }] : [])] : [];
     case 'serien_lageplaene':
-      return fertig && e.datei_id ? [{ text: 'Herunterladen (.zip)', datei: `/serien-lageplaene/${a.id}.zip` }] : [];
+      return [{ text: e.pruefung ? 'Zum Ergebnis des Prüflaufs' : 'Zum Ergebnis', bereich: 'vertraege',
+        rest: ['serien-lageplaene', String(a.id)] },
+      ...(fertig && e.datei_id ? [{ text: 'Herunterladen (.zip)', datei: `/serien-lageplaene/${a.id}.zip` }] : [])];
     case 'statistik_bericht': return fertig ? [{ text: 'PDF herunterladen', datei: `/statistik/bericht/${a.id}.pdf` }] : [];
     case 'paechter_paket':
       return fertig ? [

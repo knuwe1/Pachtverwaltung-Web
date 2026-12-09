@@ -83,6 +83,26 @@ def serie(seite):
     seite.get_by_label("Am jeweiligen Vertrag ablegen", exact=False).uncheck()
     expect(seite.get_by_role("button", name="1 Lageplan erzeugen")).to_be_disabled()
 
+    # Prüflauf geht auch ohne ZIP und Ablage; legt nichts ab und stellt die Auswahl für den Lauf zusammen
+    seite.get_by_role("button", name="Prüflauf").click()
+    expect(stand).to_contain_text("Prüflauf: 1 von 1 Lageplan würde erzeugt. Es wurde nichts abgelegt.", timeout=90000)
+    assert lageplaene() == [("PV-2024-001",)]
+    axe(seite, "Serien-Lagepläne, Prüflauf")
+    # Seite verlassen: das Ergebnis ist über die Meldung auf der Startseite wieder erreichbar (mit Auftrag in der Adresse)
+    adresse = seite.url
+    assert "/vertraege/serien-lageplaene/" in adresse, adresse
+    seite.goto(f"{BASIS}/{M}")
+    seite.get_by_role("link", name="Zum Ergebnis des Prüflaufs").first.click()
+    expect(seite).to_have_url(adresse, timeout=20000)
+    stand = seite.get_by_role("region", name="Stand")
+    expect(stand).to_contain_text("Prüflauf: 1 von 1 Lageplan würde erzeugt.", timeout=20000)
+    seite.get_by_role("button", name="Lauf mit dem funktionierenden Vertrag vorbereiten").click()
+    expect(seite).to_have_url(f"{BASIS}/{M}/vertraege/serien-lageplaene")
+    expect(seite.get_by_label("Nur diese Verträge", exact=False)).to_have_value("PV-2025-002")
+    expect(seite.get_by_label("Nur diese Verträge", exact=False)).to_be_focused()
+    expect(form).to_contain_text("1 Vertrag: PV-2025-002", timeout=10000)
+    expect(form).not_to_contain_text("ohne aktive Pachtflächen")
+
 
 def auskunft(seite):
     anmelden(seite, "a.auskunft", "/vertraege")
