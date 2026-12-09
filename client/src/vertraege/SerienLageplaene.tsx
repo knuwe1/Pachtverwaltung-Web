@@ -1,6 +1,7 @@
 // Serien-Lagepläne (#342): die Lagepläne vieler Verträge als Hintergrundaufgabe – Auswahl aus der gefilterten
 // Vertragsliste, einer Ansicht oder bestimmten Verträgen; Ergebnis als ZIP (ein PDF je Vertrag) und/oder am Vertrag
-// abgelegt. Fortschritt live, Abbrechen jederzeit; abgebrochen wird nichts abgelegt.
+// abgelegt. Fortschritt live, Abbrechen jederzeit; abgebrochen wird nichts abgelegt. Der Prüflauf zeigt vorab, welche
+// Verträge gelingen würden, und stellt aus ihnen auf Wunsch die Auswahl für den eigentlichen Lauf zusammen.
 import { useEffect, useMemo, useState } from 'react';
 import { api, datei, ereignisse, speichern } from '../anmeldung';
 import { schreiben } from '../bearbeiten/schreiben';
@@ -13,6 +14,7 @@ type Pruefung = { anzahl: number; vertraege: string[]; beschreibung: string; ohn
 type Auftrag = { id: number; status: string; fortschritt_i: number | null; fortschritt_n: number | null;
   fortschritt_text: string | null; fehler: string | null; ergebnis: Ergebnis | null };
 type Ergebnis = { anzahl: number; erstellt: number; blaetter: number; abgelegt: boolean; beschreibung: string;
+  pruefung?: boolean; vertraege_ok?: string[];
   fehler: { vertrag: string; text: string }[]; hinweise: string[]; datei_id?: number; dateiname?: string; groesse?: number };
 
 const nummernAus = (text: string) => [...new Set(text.split(/[;,\n]/).map((x) => x.trim()).filter(Boolean))];
@@ -53,11 +55,11 @@ export function SerienLageplaene({ mandant, rechte, zurueck, oeffneVertrag }: { 
     return () => { aktiv = false; window.clearTimeout(t); };
   }, [mandant, auswahl]);
 
-  const starten = async () => {
+  const starten = async (pruefen = false) => {
     setFehler('');
     try {
       const a = await schreiben<Auftrag>(mandant, '/serien-lageplaene', 'POST', { daten: {
-        ...auswahl, ersteller_id: ersteller, ebenen, zip: alsZip, ablegen: darfAblegen && ablegen } });
+        ...auswahl, ersteller_id: ersteller, ebenen, zip: alsZip, ablegen: darfAblegen && ablegen, pruefen } });
       setAuftrag(a);
       await ereignisse<Auftrag>(mandant, `/auftraege/${a.id}/verlauf`, (z) => setAuftrag((alt) => ({ ...alt, ...z })));
       setAuftrag(await api<Auftrag>(mandant, `/auftraege/${a.id}`));
@@ -71,6 +73,14 @@ export function SerienLageplaene({ mandant, rechte, zurueck, oeffneVertrag }: { 
     catch (e) { setFehler((e as Error).message); }
   };
 
+  /** Auswahl für den eigentlichen Lauf: genau die Verträge, die im Prüflauf gelungen wären */
+  const ausPruefung = (ok: string[]) => {
+    setListe(null);
+    setVertraege(ok.join('; '));
+    setAuftrag(null);
+    window.setTimeout(() => document.getElementById('sl-vertraege')?.focus(), 0);
+  };
+
   if (!v) return <div className="serie"><Ladezustand fehler={fehler} /></div>;
   const n = pruefung?.anzahl ?? 0;
   const erg = auftrag?.status === 'fertig' ? auftrag.ergebnis : null;
@@ -82,7 +92,8 @@ export function SerienLageplaene({ mandant, rechte, zurueck, oeffneVertrag }: { 
         <button type="button" className="leise-knopf" onClick={zurueck}>Zurück zur Vertragsliste</button>
       </div>
       <p className="leise">Erzeugt den Lageplan jedes Vertrags der Auswahl – wie im Reiter „Lageplan“, mit den Einstellungen
-        aus den Stammdaten. Das läuft im Hintergrund; Sie können währenddessen weiterarbeiten.</p>
+        aus den Stammdaten. Das läuft im Hintergrund; Sie können währenddessen weiterarbeiten. Der <strong>Prüflauf</strong>
+        zeigt vorab, für welche Verträge ein Lageplan entstünde – ohne etwas abzulegen.</p>
       {fehler && <p className="warnung" role="alert">{fehler}</p>}
 
       <form className="kartenkopie-einstellungen serie-formular" aria-label="Serien-Lagepläne" onSubmit={(e) => { e.preventDefault(); starten(); }}>
@@ -127,6 +138,8 @@ export function SerienLageplaene({ mandant, rechte, zurueck, oeffneVertrag }: { 
         <div className="knoepfe">
           <button type="submit" className="haupt-knopf" disabled={laeuft || !n || n > (pruefung?.max ?? 0) || !(alsZip || ablegen)}>
             {n ? `${n} Lagepl${n === 1 ? 'an' : 'äne'} erzeugen` : 'Lagepläne erzeugen'}</button>
+          <button type="button" className="leise-knopf" disabled={laeuft || !n || n > (pruefung?.max ?? 0)}
+            onClick={() => starten(true)}>Prüflauf</button>
           {laeuft && <button type="button" className="leise-knopf" onClick={abbrechen}>Abbrechen</button>}
         </div>
       </form>
@@ -140,7 +153,24 @@ export function SerienLageplaene({ mandant, rechte, zurueck, oeffneVertrag }: { 
             </>)}
           {auftrag.status === 'abgebrochen' && <p className="hinweis" role="status">Abgebrochen – es wurde nichts abgelegt.</p>}
           {auftrag.status === 'fehler' && <p className="warnung" role="alert">{auftrag.fehler}</p>}
-          {erg && (
+          {erg?.pruefung && (
+            <div role="status">
+              <p className={erg.fehler.length ? 'hinweis' : 'erfolg'}>Prüflauf: {erg.erstellt} von {erg.anzahl}
+                {' '}{erg.anzahl === 1 ? 'Lageplan würde' : 'Lageplänen würden'} erzeugt. Es wurde nichts abgelegt.</p>
+              {erg.fehler.length > 0 && (
+                <>
+                  <p className="warnung">Ohne Lageplan blieben:</p>
+                  <ul>{erg.fehler.map((f) => (
+                    <li key={f.vertrag}><button type="button" className="leise-knopf klein" onClick={() => oeffneVertrag(f.vertrag)}>
+                      {f.vertrag}</button>: {f.text}</li>))}</ul>
+                </>)}
+              {(erg.vertraege_ok?.length ?? 0) > 0 && (
+                <p><button type="button" className="haupt-knopf" onClick={() => ausPruefung(erg.vertraege_ok ?? [])}>
+                  Lauf mit {erg.vertraege_ok?.length === 1 ? 'dem funktionierenden Vertrag'
+                    : `den ${erg.vertraege_ok?.length} funktionierenden Verträgen`} vorbereiten</button>{' '}
+                  <span className="leise">übernimmt sie unter „Nur diese Verträge“; danach „Lagepläne erzeugen“</span></p>)}
+            </div>)}
+          {erg && !erg.pruefung && (
             <div role="status">
               <p className="erfolg">{erg.erstellt} von {erg.anzahl} Lageplänen erzeugt ({erg.blaetter === 1 ? '1 Blatt' : `${erg.blaetter} Blätter`})
                 {erg.abgelegt ? ', am jeweiligen Vertrag abgelegt' : ''}.</p>

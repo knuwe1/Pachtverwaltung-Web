@@ -4,6 +4,16 @@ Funktionsänderungen der Web-Anwendung je Version; Einzelheiten in den verlinkte
 Bis 1.1.1 hatten Plugin und Web-Anwendung eine gemeinsame Version; seit der Trennung (#426) zählt jede für
 sich. Versionsnummer: `server/pachtserver/__init__.py`.
 
+## Unveröffentlicht
+
+### Neu
+
+- **Prüflauf für Serien-Lagepläne:** Der Knopf *Prüflauf* zeigt vorab, für welche Verträge ein Lageplan entstünde und für welche nicht (mit Grund) – ohne etwas abzulegen und ohne ZIP. *Lauf mit den … funktionierenden Verträgen vorbereiten* übernimmt die gelungenen Verträge als Auswahl für den eigentlichen Lauf
+
+### Behoben
+
+- **Serien-Lagepläne laufen nach einem technischen Fehler weiter:** Scheitert Zeichnen, PDF oder Ablage bei einem Vertrag, steht er mit „Technischer Fehler: …“ im Ergebnis, die übrigen werden erzeugt und abgelegt. Bisher brach der ganze Auftrag ab, und auch die schon fertigen Lagepläne gingen verloren
+
 ## 1.4.0 – 09.12.2026
 
 Warnung beim Aufteilen von Flurstücken, wenn ein Vertrag dabei seine letzte aktive Pachtfläche verliert; Quellenvermerk der Kartendienste im Blattrand von Lageplan und Kartenkopie; Update älterer Datenbanken. Kern 1.3.0. Keine neue Migration.

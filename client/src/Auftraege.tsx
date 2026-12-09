@@ -60,6 +60,8 @@ export function zusammenfassung(a: Auftrag): string {
       return `Sicherung ${e.quelle ?? ''} eingespielt.` + (Number(e.pruefkette_befunde)
         ? ` ${mehrzahl(e.pruefkette_befunde, 'Befund', 'Befunde')} in der Prüfsummenkette.` : '');
     case 'serien_lageplaene':
+      if (e.pruefung) return `Prüflauf: ${zahl(e.erstellt)} von ${mehrzahl(e.anzahl, 'Lageplan', 'Lageplänen')} würden gelingen`
+        + (Array.isArray(e.fehler) && e.fehler.length ? `, ${e.fehler.length} mit Fehler.` : '.');
       return `${zahl(e.erstellt)} von ${mehrzahl(e.anzahl, 'Lageplan', 'Lageplänen')} erstellt`
         + (Array.isArray(e.fehler) && e.fehler.length ? `, ${e.fehler.length} mit Fehler.` : '.');
     case 'statistik_bericht':
