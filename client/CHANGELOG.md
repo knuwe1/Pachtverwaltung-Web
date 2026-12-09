@@ -6,6 +6,10 @@ sich. Versionsnummer: `server/pachtserver/__init__.py`.
 
 ## Unveröffentlicht
 
+### Neu
+
+- **Warnung beim Aufteilen, wenn ein Vertrag keine aktive Pachtfläche behält** (#30): Verliert ein Vertrag beim Aufteilen eines Flurstücks sein letztes Los, nennen die *Folgen* ihn in einem Warnkasten (danach z. B. kein Lageplan). Gespeichert wird erst mit dem Häkchen „Trotzdem so aufteilen“; ändert sich die Zuordnung, ist es wieder aus. Kern mit Core #8
+
 ### Behoben
 
 - **Update älterer Datenbanken:** Beim Start brach `einrichtung` mit „role "pacht_verwaltung" does not exist“ ab, wenn die Datenbank vor Migration `0025` stand. Die Mandanten werden vor den Migrationen eingerichtet; die Rolle wird dort jetzt nur vergeben, wenn es sie schon gibt, sonst beim Migrationslauf danach
