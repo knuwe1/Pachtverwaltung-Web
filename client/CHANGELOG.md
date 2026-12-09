@@ -9,6 +9,7 @@ sich. Versionsnummer: `server/pachtserver/__init__.py`.
 ### Neu
 
 - **Prüflauf für Serien-Lagepläne:** Der Knopf *Prüflauf* zeigt vorab, für welche Verträge ein Lageplan entstünde und für welche nicht (mit Grund) – ohne etwas abzulegen und ohne ZIP. *Lauf mit den … funktionierenden Verträgen vorbereiten* übernimmt die gelungenen Verträge als Auswahl für den eigentlichen Lauf
+- **Ergebnis der Serien-Lagepläne über die Meldung erreichbar:** Ein gestarteter Lauf oder Prüflauf steht in der Adresse der Seite. Wer die Seite verlässt, kommt über *Zum Ergebnis* bzw. *Zum Ergebnis des Prüflaufs* in der Meldung auf der Startseite zurück – mit Fortschritt, Fehlerliste und *Lauf … vorbereiten*; die Einstellungen des Laufs werden übernommen
 
 ### Behoben
 

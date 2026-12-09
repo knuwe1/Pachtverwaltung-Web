@@ -109,7 +109,9 @@ export function ziele(a: Auftrag): Ziel[] {
         ...(a.art === 'excel_import_ersetzen' && Array.isArray(e.nacharbeit) && e.nacharbeit.length
           ? [{ text: 'Nacharbeitsliste (.csv)', datei: `/import/excel/${a.id}/nacharbeit.csv` }] : [])] : [];
     case 'serien_lageplaene':
-      return fertig && e.datei_id ? [{ text: 'Herunterladen (.zip)', datei: `/serien-lageplaene/${a.id}.zip` }] : [];
+      return [{ text: e.pruefung ? 'Zum Ergebnis des Prüflaufs' : 'Zum Ergebnis', bereich: 'vertraege',
+        rest: ['serien-lageplaene', String(a.id)] },
+      ...(fertig && e.datei_id ? [{ text: 'Herunterladen (.zip)', datei: `/serien-lageplaene/${a.id}.zip` }] : [])];
     case 'statistik_bericht': return fertig ? [{ text: 'PDF herunterladen', datei: `/statistik/bericht/${a.id}.pdf` }] : [];
     case 'paechter_paket':
       return fertig ? [
