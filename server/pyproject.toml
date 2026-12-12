@@ -25,7 +25,7 @@ dependencies = [
     # Pächter-Paket (AES/HMAC im Kern), Prüfschlüssel des Lasttests
     "cryptography==51.0.0",
     # Räumliche Abfrage (#373): Shape-Dateien lesen, Ergebnis als XLSX (im Plugin über GDAL)
-    "pyshp==2.3.1",
+    "pyshp==3.1.11",
     "openpyxl==3.1.5",
     # Kennzahlen für Prometheus (#46), mit Mehrprozess-Modus für die Prozesse von uvicorn
     "prometheus-client==0.26.0",
